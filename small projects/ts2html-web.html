@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ts2html — TS project to one HTML file</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#14171c;--mute:#5b6572;--line:#dde1e7;--acc:#2563eb;--acc-ink:#fff;--ok:#15803d;--bad:#b91c1c;--code:#0f172a;--code-ink:#cbd5e1}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--card:#161b22;--ink:#e6edf3;--mute:#8b98a8;--line:#2a313c;--acc:#3b82f6;--ok:#3fb950;--bad:#f85149;--code:#010409}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:max(20px,env(safe-area-inset-top)) 16px 40px}
+main{max-width:760px;margin:0 auto}
+h1{font-size:28px;margin:8px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.drop{border:2px dashed var(--line);text-align:center;padding:34px 18px;transition:.15s}
+.drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--card))}
+.drop .big{font-size:17px;font-weight:600;margin-bottom:4px}
+.drop .small{color:var(--mute);margin-bottom:14px}
+button{font:inherit;cursor:pointer;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 16px}
+button:hover:not(:disabled){border-color:var(--acc)}
+button.primary{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:600}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:center}
+.row.left{justify-content:flex-start}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:8px 12px;align-items:center;margin:0 0 14px}
+.kv label,.kv span.k{color:var(--mute)}
+select{font:inherit;width:100%;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.stat{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);margin-bottom:12px}
+.stat b{color:var(--ink)}
+.ok{color:var(--ok);font-weight:600}.bad{color:var(--bad);font-weight:600}
+pre#log{background:var(--code);color:var(--code-ink);border-radius:12px;padding:14px;max-height:300px;overflow:auto;font:12.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin:0}
+pre#log .w{color:#fbbf24}pre#log .e{color:#f87171}pre#log .g{color:#4ade80}
+.note{color:var(--mute);font-size:13px;margin-top:14px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>ts2html</h1>
+  <p class="sub">Turn a TypeScript / React project into <b>one self-contained HTML file</b>. Drop a zip or a folder, download the result.</p>
+
+  <section class="card drop" id="drop" tabindex="0">
+    <div class="big">Drop a .zip or a project folder here</div>
+    <div class="small">Everything stays in your browser. Nothing is uploaded to a server.</div>
+    <div class="row">
+      <button id="pickZip">Choose zip…</button>
+      <button id="pickDir">Choose folder…</button>
+    </div>
+    <input type="file" id="zipInput" accept=".zip,application/zip" hidden>
+    <input type="file" id="dirInput" webkitdirectory directory multiple hidden>
+  </section>
+
+  <section class="card" id="project" hidden>
+    <div class="stat" id="stat"></div>
+    <div class="kv">
+      <label for="entry">Entry file</label><select id="entry"></select>
+      <span class="k">Options</span>
+      <span><label><input type="checkbox" id="minify" checked> Minify JS</label></span>
+    </div>
+    <div class="row left"><button class="primary" id="convert">Convert to HTML</button></div>
+  </section>
+
+  <section class="card" id="result" hidden>
+    <div id="resultMsg" style="margin-bottom:12px"></div>
+    <div class="row left">
+      <button class="primary" id="download">Download HTML</button>
+      <button id="preview">Open preview</button>
+    </div>
+  </section>
+
+  <pre id="log" hidden></pre>
+  <p class="note">Needs an internet connection while converting: it loads esbuild, plus your npm packages (react, three, …) from esm.sh. The finished HTML file has everything inlined and works offline (Google Fonts links, if any, still need internet). Open this page from your computer (double-click or via a local server) so downloads work.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/esbuild-wasm@0.28.2/lib/browser.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+"use strict";
+const ESB_VER = "0.28.2", JSD = "https://cdn.jsdelivr.net/npm", ESM = "https://esm.sh";
+const IGNORE = new Set(["node_modules", ".git", "dist", "html-out", ".next", ".vite", ".turbo", "coverage", ".idea", ".vscode", "__MACOSX"]);
+const TEXT_EXT = new Set(["ts","tsx","js","jsx","mjs","cjs","json","css","html","htm","md","mdx","txt","glsl","vert","frag","vue","svelte"]);
+const CODE_EXT = ["tsx","ts","jsx","js","mjs","json","css"];
+const MIME = {png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",gif:"image/gif",webp:"image/webp",avif:"image/avif",svg:"image/svg+xml",ico:"image/x-icon",mp3:"audio/mpeg",wav:"audio/wav",ogg:"audio/ogg",mp4:"video/mp4",webm:"video/webm",woff:"font/woff",woff2:"font/woff2",ttf:"font/ttf",otf:"font/otf",glb:"model/gltf-binary",gltf:"model/gltf+json",bin:"application/octet-stream"};
+const NODE_BUILTINS = new Set(["fs","path","os","http","https","crypto","stream","zlib","url","util","child_process","net","tls","dns","events","buffer","assert","readline","worker_threads","module","vm","tty","querystring","string_decoder","timers","cluster","perf_hooks","process"]);
+
+const $ = (s) => document.querySelector(s);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const S = { files: new Map(), name: "project", pkg: {}, tsconfig: {}, html: null, entries: [], out: null };
+
+// ---------- logging ----------
+const logEl = $("#log");
+function log(msg, cls) {
+  logEl.hidden = false;
+  const line = document.createElement("div");
+  if (cls) line.className = cls;
+  line.textContent = msg;
+  logEl.appendChild(line);
+  logEl.scrollTop = logEl.scrollHeight;
+}
+const logOnce = (() => { const seen = new Set(); return (m, c) => { if (!seen.has(m)) { seen.add(m); log(m, c); } }; })();
+
+// ---------- path helpers ----------
+const dirname = (p) => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
+const extOf = (p) => { const b = p.split("/").pop(); const i = b.lastIndexOf("."); return i > 0 ? b.slice(i + 1).toLowerCase() : ""; };
+function norm(p) { const out = []; for (const s of p.split("/")) { if (!s || s === ".") continue; if (s === "..") out.pop(); else out.push(s); } return out.join("/"); }
+function resolveFile(p) {
+  p = norm(p);
+  if (S.files.has(p)) return p;
+  for (const e of CODE_EXT) if (S.files.has(p + "." + e)) return p + "." + e;
+  for (const e of CODE_EXT) if (S.files.has(p + "/index." + e)) return p + "/index." + e;
+  const m = p.match(/^(.*)\.(m?js|jsx)$/); // TS style: import "./x.js" -> x.ts / x.tsx
+  if (m) for (const e of ["ts", "tsx"]) if (S.files.has(m[1] + "." + e)) return m[1] + "." + e;
+  return null;
+}
+
+// ---------- reading input ----------
+function isIgnored(path) { return path.split("/").some((s) => IGNORE.has(s)); }
+const readFileBytes = (file) => file.arrayBuffer().then((b) => new Uint8Array(b));
+
+async function listFromZip(file) {
+  const zip = await JSZip.loadAsync(file);
+  const list = [];
+  zip.forEach((path, entry) => { if (!entry.dir && !isIgnored(path)) list.push({ path, read: () => entry.async("uint8array") }); });
+  return list;
+}
+function listFromFileInput(files) {
+  return [...files].filter((f) => !isIgnored(f.webkitRelativePath || f.name)).map((f) => ({ path: f.webkitRelativePath || f.name, read: () => readFileBytes(f) }));
+}
+async function readDirEntry(entry, prefix, out) {
+  if (entry.isFile) {
+    const file = await new Promise((res, rej) => entry.file(res, rej));
+    out.push({ path: prefix + entry.name, read: () => readFileBytes(file) });
+  } else if (entry.isDirectory) {
+    if (IGNORE.has(entry.name)) return;
+    const reader = entry.createReader();
+    for (;;) {
+      const batch = await new Promise((res, rej) => reader.readEntries(res, rej));
+      if (!batch.length) break;
+      for (const e of batch) await readDirEntry(e, prefix + entry.name + "/", out);
+    }
+  }
+}
+
+async function ingest(list, fallbackName) {
+  if (!list.length) { log("No usable files found.", "e"); return; }
+  // find the project root: shallowest package.json, else shallowest index.html
+  const pick = (name) => list.filter((f) => f.path.split("/").pop() === name).sort((a, b) => a.path.split("/").length - b.path.split("/").length)[0];
+  const marker = pick("package.json") || pick("index.html");
+  const root = marker ? dirname(marker.path) : "";
+  const prefix = root ? root + "/" : "";
+  const files = new Map();
+  for (const f of list) {
+    if (prefix && !f.path.startsWith(prefix)) continue;
+    const rel = f.path.slice(prefix.length);
+    if (!rel) continue;
+    const base = rel.split("/").pop();
+    const e = extOf(rel);
+    const entry = { read: f.read };
+    if (TEXT_EXT.has(e) || base.startsWith(".env")) entry.text = new TextDecoder().decode(await f.read());
+    files.set(rel, entry);
+  }
+  S.files = files;
+  S.name = (root ? root.split("/").pop() : fallbackName) || "project";
+  try { S.pkg = JSON.parse(files.get("package.json")?.text || "{}"); } catch { S.pkg = {}; log("package.json could not be parsed.", "w"); }
+  S.tsconfig = parseTsconfig(files.get("tsconfig.json")?.text || files.get("jsconfig.json")?.text || "{}");
+  S.html = files.get("index.html")?.text ?? null;
+  S.out = null; $("#result").hidden = true;
+
+  const code = [...files.keys()].filter((p) => /\.(tsx?|jsx?|mjs)$/.test(p) && !/\.d\.ts$/.test(p));
+  const ts = code.filter((p) => /\.tsx?$/.test(p)).length;
+  const detected = detectEntry(code);
+  S.entries = code.sort((a, b) => (a === detected ? -1 : b === detected ? 1 : a.localeCompare(b)));
+  const sel = $("#entry"); sel.innerHTML = "";
+  for (const p of S.entries) { const o = document.createElement("option"); o.value = p; o.textContent = p; sel.appendChild(o); }
+  $("#stat").innerHTML = `<span><b>${esc(S.name)}</b></span><span><b>${files.size}</b> files</span><span><b>${ts}</b> TS/TSX</span><span>${S.pkg.dependencies ? "<b>" + Object.keys(S.pkg.dependencies).length + "</b> dependencies" : "no dependencies listed"}</span>`;
+  $("#project").hidden = false;
+  logEl.innerHTML = "";
+  if (!code.length) { log("No .ts/.tsx/.js files found in this project.", "e"); $("#convert").disabled = true; return; }
+  $("#convert").disabled = false;
+  log(`Loaded "${S.name}": ${files.size} files. Entry: ${detected || S.entries[0]}`);
+  if (!detected) log("Could not detect the entry file from index.html — pick it above.", "w");
+  if ([...files.keys()].some((p) => p.startsWith("public/"))) log("Note: files in public/ are only embedded when imported or used as favicon; plain URL strings like \"/img/x.png\" in code stay as they are.", "w");
+}
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function detectEntry(code) {
+  if (S.html) {
+    for (const m of S.html.matchAll(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+      if (!/\.(tsx?|jsx?|mjs)(\?.*)?$/.test(m[1])) continue;
+      const r = resolveFile(m[1].replace(/^\//, "").replace(/\?.*$/, ""));
+      if (r) return r;
+    }
+  }
+  for (const g of ["src/main.tsx","src/main.ts","src/index.tsx","src/index.ts","main.tsx","main.ts","index.tsx","index.ts","src/main.jsx","src/index.jsx","src/App.tsx"]) if (S.files.has(g)) return g;
+  return null;
+}
+
+function parseTsconfig(text) {
+  try {
+    const clean = text.replace(/("(?:\\.|[^"\\])*")|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, (m, s) => s || "").replace(/,(\s*[}\]])/g, "$1");
+    return JSON.parse(clean).compilerOptions || {};
+  } catch { return {}; }
+}
+
+// ---------- package versions / esm.sh urls ----------
+function depVersion(name) {
+  const p = S.pkg;
+  const v = (p.dependencies && p.dependencies[name]) || (p.devDependencies && p.devDependencies[name]) || (p.peerDependencies && p.peerDependencies[name]);
+  return v && /^[\^~]?\d+(\.\d+){0,2}([-+][\w.]+)?$/.test(v) ? v : "";
+}
+function parseBare(spec) {
+  const parts = spec.split("/");
+  const name = spec.startsWith("@") ? parts.slice(0, 2).join("/") : parts[0];
+  return { name, sub: spec.slice(name.length) };
+}
+function esmUrl(spec) {
+  const { name, sub } = parseBare(spec);
+  const v = depVersion(name);
+  let u = `${ESM}/${name}${v ? "@" + encodeURIComponent(v) : ""}${sub}`;
+  if (name !== "react" && name !== "react-dom") {
+    const deps = ["react", "react-dom"].map((r) => (depVersion(r) ? `${r}@${depVersion(r)}` : "")).filter(Boolean);
+    if (deps.length) u += "?deps=" + encodeURIComponent(deps.join(","));
+  }
+  return u;
+}
+
+const fetchCache = new Map();
+function getText(url) {
+  if (!fetchCache.has(url)) {
+    fetchCache.set(url, (async () => {
+      let last;
+      for (let i = 0; i < 3; i++) {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error(r.status + " " + r.statusText);
+          return await r.text();
+        } catch (e) { last = e; await sleep(400 * (i + 1)); }
+      }
+      throw new Error(`Failed to download ${url} (${last && last.message}). Check your internet connection.`);
+    })());
+  }
+  return fetchCache.get(url);
+}
+
+// ---------- tailwind (compiled in the browser) ----------
+let tailwindMod = null;
+function twMajor() {
+  const v = depVersion("tailwindcss") || (S.pkg.dependencies?.tailwindcss || S.pkg.devDependencies?.tailwindcss) || depVersion("@tailwindcss/vite") || "";
+  const m = String(v).match(/\d+/);
+  return m ? Number(m[0]) : 4;
+}
+function collectCandidates() {
+  const set = new Set();
+  for (const [p, f] of S.files) {
+    if (f.text == null || !/\.(tsx?|jsx?|mjs|html?|mdx?|vue|svelte)$/.test(p)) continue;
+    for (const m of f.text.matchAll(/[^\s"'`<>{};]+/g)) set.add(m[0]);
+  }
+  return [...set];
+}
+async function compileTailwind(css, filePath, ctx) {
+  const major = twMajor();
+  if (major < 4) throw new Error("Tailwind v3 projects can't be compiled in the browser");
+  if (!tailwindMod) tailwindMod = await import(`${ESM}/tailwindcss@${major}`);
+  const loadStylesheet = async (id, base) => {
+    let url = null, vfs = null;
+    if (id === "tailwindcss") url = `${JSD}/tailwindcss@${major}/index.css`;
+    else if (id.startsWith("tailwindcss/")) url = `${JSD}/tailwindcss@${major}/${id.slice(12)}${id.endsWith(".css") ? "" : ".css"}`;
+    else if (/^https?:/.test(id)) url = id;
+    else if (/^\.\.?\//.test(id)) {
+      if (base.startsWith("http")) url = new URL(id, base + "/").href;
+      else vfs = resolveFile(norm(base.slice(4) + "/" + id));
+    } else vfs = resolveFile(id);
+    if (url) return { path: url, base: url.slice(0, url.lastIndexOf("/")), content: await getText(url) };
+    if (vfs && S.files.get(vfs).text != null) return { path: vfs, base: "vfs:" + dirname(vfs), content: S.files.get(vfs).text };
+    throw new Error(`Cannot load stylesheet "${id}"`);
+  };
+  const loadModule = async (id) => { throw new Error(`Tailwind @plugin / @config ("${id}") isn't supported in the browser converter`); };
+  const compiler = await tailwindMod.compile(css, { base: "vfs:" + dirname(filePath), loadStylesheet, loadModule });
+  return compiler.build(ctx.candidates);
+}
+
+// ---------- esbuild plugin: project files from memory + packages from esm.sh ----------
+function makePlugin(ctx) {
+  const tsPaths = S.tsconfig.paths || {};
+  const baseUrl = S.tsconfig.baseUrl || "";
+  const aliasResolve = (spec) => {
+    for (const [pat, targets] of Object.entries(tsPaths)) {
+      const star = pat.indexOf("*");
+      let rest = null;
+      if (star === -1) { if (spec === pat) rest = ""; }
+      else if (spec.startsWith(pat.slice(0, star)) && spec.endsWith(pat.slice(star + 1))) rest = spec.slice(star, spec.length - (pat.length - star - 1));
+      if (rest === null) continue;
+      for (const t of targets) { const r = resolveFile(baseUrl + "/" + t.replace("*", rest)); if (r) return r; }
+    }
+    return null;
+  };
+  return {
+    name: "ts2html",
+    setup(b) {
+      b.onResolve({ filter: /.*/ }, (args) => {
+        const spec = args.path;
+        if (args.kind === "entry-point") return { path: norm(spec), namespace: "vfs" };
+
+        if (args.namespace === "http") {
+          if (/^https?:\/\//.test(spec)) return { path: spec, namespace: "http" };
+          if (spec.startsWith("//")) return { path: "https:" + spec, namespace: "http" };
+          if (spec.startsWith("/")) return { path: new URL(spec, ESM).href, namespace: "http" };
+          if (spec.startsWith(".")) return { path: new URL(spec, args.importer).href, namespace: "http" };
+          return { path: esmUrl(spec), namespace: "http" };
+        }
+
+        // importer is a project file
+        if (/^(data:|blob:)/.test(spec)) return { external: true };
+        if (args.kind === "url-token" && /^(https?:)?\/\//.test(spec)) return { external: true };
+        if (/^https?:\/\//.test(spec)) return { path: spec, namespace: "http" };
+
+        let p = spec, query = "";
+        const qi = p.indexOf("?");
+        if (qi > -1) { query = p.slice(qi); p = p.slice(0, qi); }
+        let target = null;
+        if (p.startsWith(".")) target = resolveFile(dirname(args.importer) + "/" + p);
+        else if (p.startsWith("/")) target = resolveFile(p.slice(1)) || resolveFile("public" + p);
+        else {
+          target = aliasResolve(p);
+          if (!target && p.startsWith("@/")) target = resolveFile(p.slice(2)) || resolveFile("src/" + p.slice(2));
+          if (!target && baseUrl) target = resolveFile(baseUrl + "/" + p);
+          if (!target) {
+            const { name } = parseBare(p);
+            if (p.startsWith("node:") || NODE_BUILTINS.has(name)) { logOnce(`Node built-in "${p}" replaced by an empty module (can't run in a browser).`, "w"); return { path: p, namespace: "empty" }; }
+            if (!/^[a-z@]/i.test(p)) return { errors: [{ text: `Cannot resolve "${spec}" (from ${args.importer})` }] };
+            logOnce(`↓ ${name}${depVersion(name) ? "@" + depVersion(name) : ""}`);
+            return { path: esmUrl(p), namespace: "http" };
+          }
+        }
+        if (target) return { path: target, namespace: "vfs", pluginData: { query } };
+        if (args.kind === "url-token") { logOnce(`Left as-is (file not in project): ${spec}`, "w"); return { external: true }; }
+        return { errors: [{ text: `Cannot find "${spec}" imported from ${args.importer}` }] };
+      });
+
+      b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "export default {}; export const __empty = true;", loader: "js" }));
+
+      b.onLoad({ filter: /.*/, namespace: "http" }, async (args) => {
+        const text = await getText(args.path);
+        const e = extOf(args.path.split("?")[0]);
+        return { contents: text, loader: e === "css" ? "css" : e === "json" ? "json" : "js" };
+      });
+
+      b.onLoad({ filter: /.*/, namespace: "vfs" }, async (args) => {
+        const f = S.files.get(args.path);
+        if (!f) return { errors: [{ text: "File vanished: " + args.path }] };
+        const e = extOf(args.path);
+        const q = (args.pluginData && args.pluginData.query) || "";
+        if (q.includes("raw") && f.text != null) return { contents: f.text, loader: "text" };
+        const loaders = { ts: "ts", tsx: "tsx", jsx: "jsx", js: "js", mjs: "js", cjs: "js", json: "json" };
+        if (loaders[e]) return { contents: f.text, loader: loaders[e] };
+        if (e === "css") {
+          let css = f.text;
+          if (/@import\s+["']tailwindcss|@tailwind\s|@apply\s|@theme\b|@plugin\b|@source\b/.test(css)) {
+            log("Compiling Tailwind CSS: " + args.path);
+            try { css = await compileTailwind(css, args.path, ctx); }
+            catch (err) {
+              log("Tailwind could not be compiled in the browser: " + err.message, "w");
+              log("Falling back to the Tailwind runtime script (that file will need internet when opened).", "w");
+              ctx.twFallback.push(f.text);
+              css = "";
+            }
+          }
+          return { contents: css, loader: "css" };
+        }
+        if (["glsl","vert","frag","txt","md"].includes(e)) return { contents: f.text ?? new TextDecoder().decode(await f.read()), loader: "text" };
+        return { contents: await f.read(), loader: "dataurl" };
+      });
+    },
+  };
+}
+
+// ---------- the conversion ----------
+let esbuildReady = null;
+function initEsbuild() {
+  if (typeof esbuild === "undefined") throw new Error("esbuild could not be loaded from the CDN. Check your internet connection and reload.");
+  return (esbuildReady ||= esbuild.initialize({ wasmURL: `${JSD}/esbuild-wasm@${ESB_VER}/esbuild.wasm`, worker: true }));
+}
+
+function viteEnv() {
+  const define = {
+    "process.env.NODE_ENV": '"production"', "process.env": "{}",
+    "import.meta.env.MODE": '"production"', "import.meta.env.DEV": "false", "import.meta.env.PROD": "true",
+    "import.meta.env.SSR": "false", "import.meta.env.BASE_URL": '"./"',
+  };
+  for (const f of [".env", ".env.production"]) {
+    const t = S.files.get(f)?.text; if (!t) continue;
+    for (const line of t.split(/\r?\n/)) {
+      const m = line.match(/^\s*(VITE_[A-Za-z0-9_]+)\s*=\s*(.*?)\s*$/);
+      if (m) define["import.meta.env." + m[1]] = JSON.stringify(m[2].replace(/^["']|["']$/g, ""));
+    }
+  }
+  return define;
+}
+
+const toDataUrl = async (p) => {
+  const f = S.files.get(p); if (!f) return null;
+  const bytes = await f.read(); let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return `data:${MIME[extOf(p)] || "application/octet-stream"};base64,${btoa(bin)}`;
+};
+
+async function assemble(entry, js, css, ctx) {
+  const safeJs = js.replace(/<\/script/gi, "<\\/script").replace(new RegExp("<" + "!--", "g"), "<\\!--");
+  const safeCss = css.replace(/<\/style/gi, "<\\/style");
+  let page = S.html || `<!doctype html>\n<html lang="en">\n<head>\n<meta charset="UTF-8" />\n<meta name="viewport" content="width=device-width, initial-scale=1.0" />\n<title>${esc(S.name)}</title>\n</head>\n<body>\n<div id="root"></div>\n</body>\n</html>\n`;
+
+  // drop the original module entry script(s)
+  page = page.replace(/<script\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>\s*<\/script>\s*/gi, (tag, src) => {
+    if (/\.(tsx?|jsx|mjs)(\?.*)?$/.test(src)) return "";
+    const r = resolveFile(src.replace(/^\//, "").replace(/\?.*$/, ""));
+    return r === entry ? "" : tag;
+  });
+  // inline local classic scripts / plain stylesheets / icons
+  const scriptTagRe = new RegExp("<script\\b[^>]*\\bsrc\\s*=\\s*[\"']([^\"']+)[\"'][^>]*>\\s*<\\/script>", "gi");
+  page = page.replace(scriptTagRe, (tag, src) => {
+    if (/^(https?:)?\/\//.test(src)) return tag;
+    const r = resolveFile(src.replace(/^\//, "").replace(/\?.*$/, ""));
+    const t = r && S.files.get(r).text;
+    return t != null ? "<script>\n" + t.replace(/<\/script/gi, "<\\/script") + "\n<\/script>" : tag;
+  });
+  const links = [...page.matchAll(/<link\b[^>]*>/gi)].map((m) => m[0]);
+  for (const tag of links) {
+    const href = (tag.match(/href=["']([^"']+)["']/i) || [])[1];
+    if (!href || /^(https?:)?\/\/|^data:/.test(href)) continue;
+    const p = resolveFile(href.replace(/^\//, "").replace(/\?.*$/, "")) || resolveFile("public/" + href.replace(/^\//, ""));
+    if (!p) continue;
+    if (/rel=["']stylesheet["']/i.test(tag)) {
+      const t = S.files.get(p).text;
+      if (t != null && !/@import\s+["']tailwindcss|@tailwind\s|@apply\s/.test(t)) page = page.replace(tag, () => "<style>\n" + t.replace(/<\/style/gi, "<\\/style") + "\n</style>");
+    } else if (/rel=["'](shortcut )?icon["']/i.test(tag)) {
+      const d = await toDataUrl(p);
+      if (d) page = page.replace(tag, () => tag.replace(href, d));
+    }
+  }
+
+  let head = "";
+  if (css) head += "<style>\n" + safeCss + "\n</style>\n";
+  if (ctx.twFallback.length) {
+    if (twMajor() >= 4) head += '<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"><\/script>\n<style type="text/tailwindcss">\n' + ctx.twFallback.join("\n") + "\n</style>\n";
+    else head += '<script src="https://cdn.tailwindcss.com"><\/script>\n<style type="text/tailwindcss">\n' + ctx.twFallback.join("\n").replace(/@tailwind\s+\w+;?/g, "") + "\n</style>\n";
+  }
+  const body = "<script>\n" + safeJs + "\n<\/script>\n";
+  page = /<\/head>/i.test(page) ? page.replace(/<\/head>/i, () => head + "</head>") : head + page;
+  page = /<\/body>/i.test(page) ? page.replace(/<\/body>/i, () => body + "</body>") : page + body;
+  return page;
+}
+
+async function convert() {
+  const btn = $("#convert");
+  btn.disabled = true; $("#result").hidden = true; logEl.innerHTML = "";
+  const t0 = performance.now();
+  try {
+    const entry = $("#entry").value;
+    log("Starting esbuild…");
+    await initEsbuild();
+    const ctx = { candidates: collectCandidates(), twFallback: [] };
+    const jsxOpt = S.tsconfig.jsx;
+    const hasReact = !!(depVersion("react") || S.pkg.dependencies?.react);
+    const jsx = jsxOpt === "react" ? "transform" : (jsxOpt || hasReact) ? "automatic" : "transform";
+    const tsconfigRaw = { compilerOptions: {} };
+    for (const k of ["jsx", "jsxImportSource", "jsxFactory", "jsxFragmentFactory", "experimentalDecorators", "useDefineForClassFields"]) if (S.tsconfig[k] !== undefined) tsconfigRaw.compilerOptions[k] = S.tsconfig[k];
+    log("Bundling " + entry + " …");
+    const res = await esbuild.build({
+      entryPoints: [entry], bundle: true, write: false, outdir: "/out",
+      format: "iife", platform: "browser", target: "es2020",
+      minify: $("#minify").checked, legalComments: "none", logLevel: "silent",
+      jsx, tsconfigRaw, define: viteEnv(), plugins: [makePlugin(ctx)],
+    });
+    for (const w of res.warnings || []) log("warning: " + w.text, "w");
+    let js = "", css = "";
+    for (const f of res.outputFiles) { if (f.path.endsWith(".js")) js = f.text; else if (f.path.endsWith(".css")) css = f.text; }
+    if (css && $("#minify").checked) { try { css = (await esbuild.transform(css, { loader: "css", minify: true })).code; } catch {} }
+    const html = await assemble(entry, js, css, ctx);
+    S.out = new Blob([html], { type: "text/html" });
+    const mb = (n) => (n / 1048576).toFixed(2) + " MB";
+    $("#resultMsg").innerHTML = `<span class="ok">Done in ${((performance.now() - t0) / 1000).toFixed(1)} s.</span> ${esc(S.name)}.html is <b>${mb(S.out.size)}</b> (JS ${mb(js.length)}${css ? ", CSS " + mb(css.length) : ""}).`;
+    $("#result").hidden = false;
+    log(`Finished: ${S.name}.html (${mb(S.out.size)})`, "g");
+    if (/fonts\.googleapis\.com/.test(html)) log("Note: Google Fonts links are still loaded from the internet.", "w");
+    if (S.pkg.dependencies && (S.pkg.dependencies.express || S.pkg.dependencies["@google/genai"])) log("Note: server-side code (express / genai) can't run inside a plain HTML file.", "w");
+  } catch (err) {
+    const errs = err && err.errors && err.errors.length ? err.errors.map((e) => (e.location ? `${e.location.file}:${e.location.line}  ` : "") + e.text).join("\n") : (err && err.message) || String(err);
+    log("Conversion failed:\n" + errs, "e");
+    $("#resultMsg").innerHTML = '<span class="bad">Conversion failed.</span> See the log below.';
+    $("#result").hidden = false; $("#download").disabled = true; $("#preview").disabled = true;
+    btn.disabled = false; return;
+  }
+  $("#download").disabled = false; $("#preview").disabled = false;
+  btn.disabled = false;
+}
+
+// ---------- UI wiring ----------
+async function handleList(promise, name) {
+  try { log("Reading files…"); const list = await promise; logEl.innerHTML = ""; await ingest(list, name); }
+  catch (e) { log("Could not read the input: " + (e && e.message || e), "e"); }
+}
+$("#pickZip").onclick = () => $("#zipInput").click();
+$("#pickDir").onclick = () => $("#dirInput").click();
+$("#zipInput").onchange = (e) => { const f = e.target.files[0]; if (f) handleList(listFromZip(f), f.name.replace(/\.zip$/i, "")); e.target.value = ""; };
+$("#dirInput").onchange = (e) => { if (e.target.files.length) handleList(Promise.resolve(listFromFileInput(e.target.files)), "project"); e.target.value = ""; };
+const drop = $("#drop");
+["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", (e) => {
+  const items = [...(e.dataTransfer.items || [])];
+  const entries = items.map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+  const files = [...(e.dataTransfer.files || [])];
+  if (files.length === 1 && /\.zip$/i.test(files[0].name)) { handleList(listFromZip(files[0]), files[0].name.replace(/\.zip$/i, "")); return; }
+  if (entries.length) {
+    handleList((async () => { const out = []; for (const en of entries) await readDirEntry(en, "", out); return out.filter((f) => !isIgnored(f.path)); })(), entries.length === 1 ? entries[0].name : "project");
+  }
+});
+$("#convert").onclick = convert;
+$("#download").onclick = () => {
+  if (!S.out) return;
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(S.out); a.download = S.name + ".html";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+};
+$("#preview").onclick = () => { if (S.out) window.open(URL.createObjectURL(S.out), "_blank"); };
+if (typeof esbuild === "undefined" || typeof JSZip === "undefined") log("Could not load esbuild / JSZip from the CDN. Check your internet connection and reload this page.", "e");
+</script>
+</body>
+</html>
