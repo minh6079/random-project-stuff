@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ridgefall</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--ok:#2a9d5c;--c1:#f4f7fa;--hi:#3b82c4;--p1:#12a57f;--p2:#d6336c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--c1:#1b2833;--hi:#5aa3e6;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--c1:#1b2833;--hi:#5aa3e6;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+#score{display:flex;gap:8px;margin:10px 0}#score div{flex:1;text-align:center;background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:6px}#score b{display:block;font-size:1.3rem}
+#score .t1{border-color:var(--p1)}#score .t2{border-color:var(--p2)}#score .now{box-shadow:0 0 0 3px var(--acc)}
+.board{display:grid;gap:3px;max-width:560px;margin:14px auto;padding:6px;background:var(--bd);border-radius:12px;user-select:none}
+.c{aspect-ratio:1;border-radius:6px;background:var(--c1);display:flex;align-items:center;justify-content:center;position:relative;font-weight:800;font-size:clamp(.9rem,3.6vw,1.6rem)}
+.c.f1{box-shadow:inset 0 0 0 4px var(--p1)}.c.f2{box-shadow:inset 0 0 0 4px var(--p2)}
+.c.lm{outline:3px solid #ffd166;outline-offset:-3px}
+.c.ok{cursor:pointer}.board.live .c.ok:hover{outline:2px solid var(--acc);outline-offset:-2px}
+.c.tg{outline:2px dashed #ffd166;outline-offset:-3px;cursor:pointer}
+.fl{position:absolute;left:3px;top:0;font-size:.75em}.c.f1 .fl{color:var(--p1)}.c.f2 .fl{color:var(--p2)}
+.sd{position:absolute;right:2px;bottom:0;font-size:.6em;font-weight:400}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}.sw input{position:absolute;opacity:0}.sw .tr{width:58px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .25s}.sw .tr::after{content:"💤";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .25s}.sw input:checked+.tr{background:var(--ok)}.sw input:checked+.tr::after{content:"⚡";transform:translateX(28px)}.sw input:focus-visible+.tr{outline:2px solid var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Ridgefall</h1>
+<div class="hint">Plant flags on high ground, but every flag wears down the land around it.</div>
+<div class="bar">
+ <label>Play against <select id="opp"><option value="r">Robot</option><option value="p">Two players</option></select></label>
+ <label>Board <select id="sz"><option>5</option><option selected>6</option><option>7</option><option>8</option><option>9</option></select></label>
+ <label id="lvll">Robot level <select id="lvl"><option value="easy">Easy</option><option value="mid">Medium</option><option value="hard">Hard</option><option value="imp">Impossible</option></select></label>
+ <label id="fl">Goes first <select id="first"><option value="p">You</option><option value="r">Robot</option></select></label>
+ <label class="sw"><input type="checkbox" id="pu"><span class="tr"></span><span>Power-ups</span></label>
+ <button id="new" class="pri">New game</button>
+ <button id="theme">Theme: Auto</button>
+</div>
+<div class="bar" id="pubar" style="display:none"><button data-t="L"></button><button data-t="U"></button><button data-t="B"></button></div>
+<div class="bar" id="recbar">
+ <button id="rsave" class="pri" style="display:none">Save game (.json)</button>
+ <button id="rload">Load game (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded game</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div id="score"><div class="t1" id="b1"><b id="s1">0</b><span id="n1"></span></div><div class="t2" id="b2"><b id="s2">0</b><span id="n2"></span></div></div>
+<div id="g" class="board"></div>
+<p class="hint">Every square has a height (the number). On your turn, plant a flag on any empty square. Planting a flag erodes the land: each of the four squares touching it loses 1 height, whoever’s flag stands there. Your score is the total current height under your flags, so it changes as the land wears down. Each player plants the same number of flags (a quarter of the squares, rounded down). The higher score wins. Squares with a flag cannot be planted on again. The terrain is point-symmetric, so both sides get the same land. Power-ups (flip the ⚡ switch before starting; each player gets one of each, the robot gets none; using one takes your turn but not a flag): 🌊 Flood drops any square to height 0. ⛰️ Uplift raises any square by 2 (up to 6). 🛡️ Bedrock makes one of your flags immune to erosion for the rest of the game. Robot levels: Easy plants randomly. Medium grabs the best immediate gain. Hard searches ahead for up to 1.5 seconds. Impossible searches for up to 6 seconds (it can search the whole game on small boards).</p>
+</main>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+<script>
+const $=id=>document.getElementById(id),ri=n=>Math.floor(Math.random()*n);
+const NAME=["","Teal","Rose"];
+let S,N=6,T=36,NB=[];
+const msg=t=>$("status").textContent=t;
+const nm2=p=>NAME[p]+(S.rob[p]?" (Robot)":S.rob[3-p]?" (You)":"");
+const sc=p=>{let s=0;for(let c=0;c<T;c++)if(S.F[c]===p)s+=S.H[c];return s};
+function place(c,p){
+  const nb=NB[c],old=[];
+  for(const n of nb){old.push(S.H[n]);if(S.H[n]>0&&!S.IM[n])S.H[n]--}
+  S.F[c]=p;return old}
+function unplace(c,old){S.F[c]=0;const nb=NB[c];for(let k=0;k<nb.length;k++)S.H[nb[k]]=old[k]}
+function newGame(){
+  N=+$("sz").value;T=N*N;NB=[];
+  for(let c=0;c<T;c++){const r=c/N|0,k=c%N,a=[];if(r>0)a.push(c-N);if(r<N-1)a.push(c+N);if(k>0)a.push(c-1);if(k<N-1)a.push(c+1);NB.push(a)}
+  const H=new Int8Array(T);for(let c=0;c<Math.ceil(T/2);c++){H[c]=1+ri(5);H[T-1-c]=H[c]}
+  const two=$("opp").value==="p",f=Math.floor(T/4),first=$("first").value==="r";
+  S={H,F:new Int8Array(T),IM:new Uint8Array(T),rem:[0,f,f],cur:1,rob:two?[false,false,false]:[false,first,!first],
+    lvl:$("lvl").value,on:$("pu").checked,pu:{1:{L:1,U:1,B:1},2:{L:1,U:1,B:1}},arm:null,over:false,busy:false,lm:-1};
+  const g=$("g");g.innerHTML="";g.style.gridTemplateColumns=`repeat(${N},1fr)`;
+  for(let i=0;i<T;i++){const d=document.createElement("div");d.onclick=()=>click(i);g.appendChild(d)}
+  turn()}
+function turn(){
+  const p=S.cur;msg(nm2(p)+(S.rob[p]?" is thinking…":": plant a flag ("+S.rem[p]+" left)."));render();
+  if(S.rob[p])robot()}
+function nextP(p){const o=3-p;return S.rem[o]>0?o:S.rem[p]>0?p:0}
+function advance(p){
+  const n=nextP(p);
+  if(!n){finish();return}
+  S.cur=n;S.arm=null;turn()}
+function finish(){
+  S.over=true;S.busy=false;S.arm=null;const a=sc(1),b=sc(2);
+  msg(a===b?`Draw, ${a} to ${b}.`:`🎉 ${nm2(a>b?1:2)} wins, ${Math.max(a,b)} to ${Math.min(a,b)}!`);render()}
+function plant(c,p){place(c,p);S.rem[p]--;S.lm=c;advance(p)}
+function click(c){
+  if(S.over||S.busy||S.rob[S.cur])return;
+  const p=S.cur;
+  if(S.arm){
+    if(S.arm==="B"){if(S.F[c]!==p||S.IM[c]){msg("Tap one of your own flags that isn't protected yet.");return}S.IM[c]=1}
+    else if(S.arm==="L")S.H[c]=0;
+    else S.H[c]=Math.min(6,S.H[c]+2);
+    S.pu[p][S.arm]=0;S.lm=c;advance(p);return}
+  if(!S.F[c]&&S.rem[p]>0)plant(c,p)}
+const LBL={L:"🌊 Flood",U:"⛰️ Uplift",B:"🛡️ Bedrock"},HELP={L:"Flood: tap any square to drop it to 0.",U:"Uplift: tap any square to raise it by 2.",B:"Bedrock: tap one of your flags."};
+document.querySelectorAll("#pubar button").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.t,p=S.cur;if(S.over||S.busy||S.rob[p]||!S.on||!S.pu[p][k])return;
+  S.arm=S.arm===k?null:k;msg(S.arm?HELP[k]:nm2(p)+": plant a flag.");render()});
+function render(){
+  const p=S.cur,human=!S.over&&!S.busy&&!S.rob[p],cells=$("g").children;
+  $("g").classList.toggle("live",human);
+  for(let c=0;c<T;c++){
+    const d=cells[c],f=S.F[c],h=S.H[c];let k="c";
+    if(f)k+=" f"+f;if(c===S.lm)k+=" lm";
+    if(human){if(S.arm==="B"){if(f===p&&!S.IM[c])k+=" tg"}else if(S.arm)k+=" tg";else if(!f&&S.rem[p]>0)k+=" ok"}
+    d.className=k;
+    d.style.background=h?`color-mix(in srgb,var(--hi) ${h*15}%,var(--c1))`:"";
+    d.innerHTML=h+(f?'<i class="fl">⚑</i>':"")+(S.IM[c]?'<i class="sd">🛡️</i>':"")}
+  $("s1").textContent=sc(1);$("s2").textContent=sc(2);$("n1").textContent=nm2(1)+" · "+S.rem[1]+" left";$("n2").textContent=nm2(2)+" · "+S.rem[2]+" left";
+  $("b1").classList.toggle("now",!S.over&&p===1);$("b2").classList.toggle("now",!S.over&&p===2);
+  $("pubar").style.display=S.on&&!S.over?"":"none";
+  document.querySelectorAll("#pubar button").forEach(b=>{
+    const k=b.dataset.t,have=S.pu[p][k];
+    b.textContent=LBL[k]+(have?"":" (used)");b.disabled=!human||!have;b.className=S.arm===k?"pri":""})}
+/* robot */
+let stop=false,t0=0,nodes=0,LIM=1500,hit=false;
+function nm(d,a,b,p){
+  if(++nodes%512===0&&performance.now()-t0>LIM)stop=true;
+  if(stop)return 0;
+  const o=3-p;
+  if(S.rem[p]<=0){if(S.rem[o]<=0)return sc(p)-sc(o);return -nm(d,-b,-a,o)}
+  if(d===0){hit=true;return sc(p)-sc(o)}
+  const emp=[];for(let c=0;c<T;c++)if(!S.F[c])emp.push(c);
+  emp.sort((x,y)=>S.H[y]-S.H[x]);
+  let best=-1e9;
+  for(const c of emp){
+    const old=place(c,p);S.rem[p]--;
+    const same=S.rem[o]<=0,v=same?nm(d-1,a,b,p):-nm(d-1,-b,-a,o);
+    S.rem[p]++;unplace(c,old);
+    if(stop)return 0;if(v>best)best=v;if(best>a)a=best;if(a>=b)break}
+  return best}
+function aiMove(p,lvl){
+  const emp=[];for(let c=0;c<T;c++)if(!S.F[c])emp.push(c);
+  if(lvl==="easy")return emp[ri(emp.length)];
+  const o=3-p;
+  if(lvl==="mid"){
+    let best=-1e9,bc=emp[0];
+    for(const c of emp){const old=place(c,p),v=sc(p)-sc(o)+Math.random();unplace(c,old);if(v>best){best=v;bc=c}}
+    return bc}
+  LIM=lvl==="imp"?(T>49?8000:6000):1500;t0=performance.now();nodes=0;stop=false;
+  emp.sort((x,y)=>S.H[y]-S.H[x]);let best=emp[0];
+  for(let d=1;d<=2*S.rem[p]+2&&!stop;d++){
+    let al=-1e9,bm=best;hit=false;
+    for(const c of emp){
+      const old=place(c,p);S.rem[p]--;
+      const same=S.rem[o]<=0,v=same?nm(d-1,al,1e9,p):-nm(d-1,-1e9,-al,o);
+      S.rem[p]++;unplace(c,old);
+      if(stop)break;if(v>al){al=v;bm=c}}
+    if(stop)break;best=bm;
+    if(!hit)break;
+    emp.sort((x,y)=>(y===best)-(x===best))}
+  return best}
+function robot(){
+  const s=S;s.busy=true;render();
+  setTimeout(()=>{if(S!==s||s.over)return;const c=aiMove(s.cur,s.lvl);s.busy=false;plant(c,s.cur)},500)}
+function setup(){const two=$("opp").value==="p";$("lvll").style.display=two?"none":"";$("fl").style.display=two?"none":""}
+$("opp").onchange=setup;setup();
+$("new").onclick=newGame;
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+/* ===== record, save, load and replay ===== */
+(function(){
+const GAME="ridgefall",SKIP=[];
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const ser=o=>JSON.stringify(o,(k,v)=>{if(SKIP.includes(k))return undefined;if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const exGet=()=>(({N}));
+const exSet=e=>{if(!e)return;if(e.N!==N||$("g").children.length!==e.N*e.N){N=e.N;T=N*N;NB=[];for(let c=0;c<T;c++){const r=c/N|0,k=c%N,a=[];if(r>0)a.push(c-N);if(r<N-1)a.push(c+N);if(k>0)a.push(c-1);if(k<N-1)a.push(c+1);NB.push(a)}const g=$("g");g.innerHTML="";g.style.gridTemplateColumns=`repeat(${N},1fr)`;for(let i=0;i<T;i++){const d=document.createElement("div");d.onclick=()=>click(i);g.appendChild(d)}}};
+const post=()=>{};
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0,ls:"",pend:0};
+window.__REC=REC;
+const rinfo=t=>{$("rinfo").textContent=t},stat=()=>$("status").textContent;
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function settings(){const o={};document.querySelectorAll("select,input[type=checkbox]").forEach(el=>{if(el.id&&el.id!=="rspd")o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function recStart(){REC.cur={game:GAME,version:1,startedAt:new Date().toISOString(),settings:settings(),moves:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();REC.ls="";if(REC.pend){clearTimeout(REC.pend);REC.pend=0}updBtns()}
+function recFinish(result){const c=REC.cur;if(!c||c.result)return;c.result=result;c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();rinfo(`Game recorded (${c.moves.length} steps). Save it as JSON or press Instant replay.`)}
+function recTick(){
+  if(REC.replaying||!REC.cur||REC.cur.result||typeof S==="undefined"||!S)return;
+  const ex=exGet(),key=ser(S)+JSON.stringify(ex)+stat();
+  if(key===REC.ls)return;
+  const now=performance.now(),c=REC.cur;
+  if(!S.over&&c.moves.length&&now-REC.tl<300){if(!REC.pend)REC.pend=setTimeout(()=>{REC.pend=0;recTick()},320);return}
+  if(!S.over&&c.moves.length>=1500)return;
+  c.moves.push({n:c.moves.length+1,timeMs:Math.round(now-REC.t0),thinkMs:Math.round(now-REC.tl),status:stat(),ex,snap:JSON.parse(ser(S))});
+  REC.tl=now;REC.ls=key;
+  if(S.over)recFinish({text:stat()})}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`${GAME}-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your game as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(!d||d.game!==GAME||!Array.isArray(d.moves)||!d.moves.length||!d.settings){rinfo(d&&d.game&&d.game!==GAME?`That file is for another game (${d.game}).`:"That file is not a saved game for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.moves.length}-step game${d.result?" ("+d.result.text+")":""}. Press Replay loaded game.`);return true}
+function restore(m){
+  if(m.ex)exSet(m.ex);
+  S=deser(JSON.stringify(m.snap));post();
+  $("status").textContent=m.status||"";render()}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New game to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.moves||!r.moves.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result){REC.cur=null}
+  updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.moves.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();return}
+    const m=r.moves[i],wait=i===0?150:sp===0?150:Math.max(300,Math.min(8000,m.thinkMs||600))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;restore(m);i++;rinfo(`Replay: step ${i} of ${r.moves.length}`);next()},wait))};
+  rinfo(`Replay: ${r.moves.length} steps`);
+  next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved game (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;
+$("rrep").onclick=()=>playRecord(REC.loaded);
+$("rinst").onclick=()=>playRecord(REC.last);
+$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+const _render=render;
+render=function(){_render.apply(this,arguments);recTick()};
+const _ng=newGame;
+newGame=function(){
+  const prev=S,pc=REC.cur;
+  stopReplay(true);recStart();
+  _ng.apply(this,arguments);
+  if(S===prev)REC.cur=pc};
+$("new").onclick=()=>newGame();
+rinfo("Finish a game to save it as JSON, or load a saved game to replay it.");
+})();
+newGame();
+</script></body></html>

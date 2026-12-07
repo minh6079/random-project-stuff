@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dots and Boxes</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--ok:#2a9d5c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+#score{display:flex;gap:8px;margin:10px 0}#score div{flex:1;text-align:center;background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:6px}#score b{display:block;font-size:1.3rem}
+#score .now{box-shadow:0 0 0 3px var(--acc)}
+#sv{width:100%;max-width:560px;display:block;margin:14px auto;background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.hit{stroke:transparent;stroke-width:22;pointer-events:stroke;cursor:pointer}.hit:hover{stroke:rgba(31,111,235,.35)}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}.sw input{position:absolute;opacity:0}.sw .tr{width:58px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .25s}.sw .tr::after{content:"💤";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .25s}.sw input:checked+.tr{background:var(--ok)}.sw input:checked+.tr::after{content:"⚡";transform:translateX(28px)}.sw input:focus-visible+.tr{outline:2px solid var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Dots and Boxes</h1>
+<div class="hint">Draw lines between dots. Close a box to claim it and go again.</div>
+<div class="bar">
+ <label>Play against <select id="opp"><option value="r">Robot</option><option value="p">Local players</option></select></label>
+ <label id="npl" style="display:none">Players <select id="np"><option>2</option><option>3</option><option>4</option></select></label>
+ <label>Grid <select id="sz"><option value="3">3×3 boxes</option><option value="4" selected>4×4 boxes</option><option value="5">5×5 boxes</option><option value="6">6×6 boxes</option></select></label>
+ <label id="lvll">Robot level <select id="lvl"><option value="easy">Easy</option><option value="mid">Medium</option><option value="hard">Hard</option><option value="imp">Impossible</option></select></label>
+ <label id="fl">Goes first <select id="first"><option value="p">You</option><option value="r">Robot</option></select></label>
+ <label class="sw"><input type="checkbox" id="pu"><span class="tr"></span><span>Power-ups</span></label>
+ <button id="new" class="pri">New game</button>
+ <button id="theme">Theme: Auto</button>
+</div>
+<div class="bar" id="pubar" style="display:none"><button data-t="E"></button><button data-t="D"></button><button data-t="H"></button></div>
+<div class="bar" id="recbar">
+ <button id="rsave" class="pri" style="display:none">Save game (.json)</button>
+ <button id="rload">Load game (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded game</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div id="score"></div>
+<svg id="sv"></svg>
+<p class="hint">Take turns drawing one line between two neighboring dots. Draw the fourth side of a box and it is yours: you score 1 and move again. The most boxes wins. Power-ups (flip the ⚡ switch before starting; each player gets one of each, the robot gets none): 🧽 Eraser removes a drawn line that touches no claimed box and ends your turn. ➕ Double gives you one extra line this turn. 💡 Safe hint shows, for this turn, the lines (dashed orange) that do not hand your opponent a box. Robot levels: Easy draws at random. Medium takes every box it can, avoids giving boxes away, and when it must, gives away the fewest. Hard does the same and, once safe lines run out, searches the endgame for up to 1.5 seconds to fight for the long chains. Impossible does the same but starts that search once about 26 lines are left, thinks for up to 6 seconds, and so can decline boxes on purpose to keep control.</p>
+</main>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+<script>
+const $=id=>document.getElementById(id),ri=n=>Math.floor(Math.random()*n);
+const COL=["","#4c6ef5","#e8590c","#12a57f","#9c4fe0"],NM=["","Blue","Orange","Green","Purple"],CS=60,M=24;
+let S;
+const msg=t=>$("status").textContent=t;
+const nm2=p=>NM[p]+(S.r===p?" (Robot)":S.r?" (You)":"");
+function adj(n,e){const oh=(n+1)*n,o=[];
+  if(e<oh){const r=(e/n)|0,c=e%n;if(r>0)o.push((r-1)*n+c);if(r<n)o.push(r*n+c)}
+  else{const k=e-oh,r=(k/(n+1))|0,c=k%(n+1);if(c>0)o.push(r*n+c-1);if(c<n)o.push(r*n+c)}
+  return o}
+function xy(e){const n=S.n,oh=(n+1)*n;
+  if(e<oh){const r=(e/n)|0,c=e%n;return[M+c*CS,M+r*CS,M+c*CS+CS,M+r*CS]}
+  const k=e-oh,r=(k/(n+1))|0,c=k%(n+1);return[M+c*CS,M+r*CS,M+c*CS,M+r*CS+CS]}
+const dr=(E,cnt,A,e)=>{E[e]=1;let k=0;for(const b of A[e])if(++cnt[b]===4)k++;return k};
+const ud=(E,cnt,A,e)=>{E[e]=0;for(const b of A[e])cnt[b]--};
+const moves=(E,ne)=>{const m=[];for(let e=0;e<ne;e++)if(!E[e])m.push(e);return m};
+function giveCost(e){
+  const{A,ne}=S,E=Uint8Array.from(S.E),cnt=Int8Array.from(S.cnt);dr(E,cnt,A,e);
+  let t=0,f=true;
+  while(f){f=false;for(let x=0;x<ne;x++)if(!E[x]&&A[x].some(b=>cnt[b]===3)){t+=dr(E,cnt,A,x);f=true;break}}
+  return t}
+function search(){
+  const{A,ne}=S,E=Uint8Array.from(S.E),cnt=Int8Array.from(S.cnt),t0=performance.now();
+  let nodes=0,stop=false;
+  const key=e=>A[e].some(b=>cnt[b]===3)?0:A[e].every(b=>cnt[b]<2)?1:2;
+  function nm(d,a,b){
+    if(++nodes%2048===0&&performance.now()-t0>LIMD)stop=true;
+    if(stop)return 0;
+    const m=moves(E,ne);if(!m.length||d===0)return 0;
+    m.sort((x,y)=>key(x)-key(y));
+    let best=-99;
+    for(const e of m){
+      const k=dr(E,cnt,A,e),v=k?k+nm(d-1,a-k,b-k):-nm(d-1,-b,-a);
+      ud(E,cnt,A,e);
+      if(v>best)best=v;if(best>a)a=best;if(a>=b||stop)break}
+    return best}
+  const root=moves(E,ne).sort((x,y)=>key(x)-key(y));let best=root[0];
+  for(let d=2;d<=root.length&&!stop;d++){
+    let bv=-99,bm=best,a=-99;
+    for(const e of root){
+      const k=dr(E,cnt,A,e),v=k?k+nm(d-1,a-k,99):-nm(d-1,-99,-a);
+      ud(E,cnt,A,e);if(stop)break;
+      if(v>bv){bv=v;bm=e}if(bv>a)a=bv}
+    if(!stop)best=bm}
+  return best}
+let LIMD=1500;
+function robotPick(){
+  const{A,cnt,E,ne}=S,m=moves(E,ne),lvl=S.lvl;
+  if(lvl==="easy")return m[ri(m.length)];
+  LIMD=lvl==="imp"?6000:1500;
+  if(lvl==="imp"&&m.length<=26)return search();
+  const caps=m.filter(e=>A[e].some(b=>cnt[b]===3)),safe=m.filter(e=>A[e].every(b=>cnt[b]<2));
+  if(caps.length&&(safe.length||lvl==="mid"))return caps[ri(caps.length)];
+  if(safe.length)return safe[ri(safe.length)];
+  if(lvl==="hard"||lvl==="imp")return search();
+  const cs=m.map(giveCost),mn=Math.min(...cs),l=m.filter((e,i)=>cs[i]===mn);
+  return l[ri(l.length)]}
+function newGame(){
+  const two=$("opp").value==="p",n=+$("sz").value,np=two?+$("np").value:2,ne=2*n*(n+1);
+  S={n,np,ne,cur:1,r:two?0:($("first").value==="r"?1:2),lvl:$("lvl").value,on:$("pu").checked,
+    E:new Uint8Array(ne),cnt:new Int8Array(n*n),own:Array(n*n).fill(0),A:Array.from({length:ne},(_,e)=>adj(n,e)),
+    sc:Array(np+1).fill(0),pu:Array.from({length:np+1},()=>({E:1,D:1,H:1})),arm:null,hint:false,extra:0,last:-1,over:false,busy:false};
+  cont("");if(false)0}
+function cont(pre){
+  msg(pre+nm2(S.cur)+(S.cur===S.r?" is thinking…":": draw a line."));
+  render();if(S.cur===S.r&&!S.over)robot()}
+function robot(){
+  const s=S;s.busy=true;render();
+  setTimeout(()=>{if(S!==s||s.over)return;const e=robotPick();s.busy=false;play(e)},500)}
+function nextP(){S.cur=S.cur%S.np+1;S.hint=false;S.arm=null;cont("")}
+function play(e){
+  const p=S.cur;S.E[e]=p;S.last=e;let got=0;
+  for(const b of S.A[e])if(++S.cnt[b]===4){S.own[b]=p;S.sc[p]++;got++}
+  if(S.sc.reduce((a,x)=>a+x,0)===S.n*S.n){finish();return}
+  if(got){cont("Box! ")}
+  else if(S.extra>0){S.extra--;cont("Extra line. ")}
+  else nextP()}
+function finish(){
+  S.over=true;S.busy=false;const mx=Math.max(...S.sc.slice(1)),w=[];
+  for(let p=1;p<=S.np;p++)if(S.sc[p]===mx)w.push(p);
+  msg(w.length>1?`Draw between ${w.map(nm2).join(" and ")}, ${mx} each.`:`🎉 ${nm2(w[0])} wins with ${mx} boxes!`);render()}
+function click(e){
+  if(S.over||S.busy||S.cur===S.r)return;
+  if(S.arm==="E"){
+    if(!S.E[e]||S.A[e].some(b=>S.own[b])){msg("Tap a drawn line that touches no claimed box.");return}
+    S.E[e]=0;for(const b of S.A[e])S.cnt[b]--;
+    S.pu[S.cur].E=0;S.last=-1;nextP();return}
+  if(!S.E[e])play(e)}
+const LBL={E:"🧽 Eraser",D:"➕ Double",H:"💡 Safe hint"};
+document.querySelectorAll("#pubar button").forEach(b=>b.onclick=()=>{
+  const t=b.dataset.t;if(S.over||S.busy||S.cur===S.r||!S.on||!S.pu[S.cur][t])return;
+  if(t==="D"){S.pu[S.cur].D=0;S.extra++;msg(nm2(S.cur)+": you get one extra line this turn.");render();return}
+  if(t==="H"){S.pu[S.cur].H=0;S.hint=true;msg("Dashed orange lines will not hand out a box.");render();return}
+  S.arm=S.arm==="E"?null:"E";msg(S.arm?"Eraser: tap a drawn line that touches no claimed box.":nm2(S.cur)+": draw a line.");render()});
+$("sv").onclick=ev=>{const e=ev.target.dataset&&ev.target.dataset.e;if(e!==undefined)click(+e)};
+function render(){
+  const n=S.n,W=n*CS+2*M,human=!S.over&&!S.busy&&S.cur!==S.r;
+  let s="";
+  for(let b=0;b<n*n;b++)if(S.own[b]){const x=M+(b%n)*CS,y=M+((b/n)|0)*CS;
+    s+=`<rect x="${x+3}" y="${y+3}" width="${CS-6}" height="${CS-6}" rx="6" fill="${COL[S.own[b]]}" opacity=".35"/><text x="${x+CS/2}" y="${y+CS/2+6}" text-anchor="middle" font-size="18" font-weight="800" fill="${COL[S.own[b]]}">${S.own[b]}</text>`}
+  for(let e=0;e<S.ne;e++){
+    const[a,b,c,d]=xy(e),o=S.E[e];
+    if(o){if(e===S.last)s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#ffd166" stroke-width="12" stroke-linecap="round"/>`;
+      s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${COL[o]}" stroke-width="7" stroke-linecap="round"/>`}
+    else if(S.hint&&human&&S.A[e].every(x=>S.cnt[x]<2))s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="#f0a000" stroke-width="4" stroke-dasharray="5 5"/>`;
+    else s+=`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" style="stroke:var(--bd)" stroke-width="3"/>`}
+  for(let r=0;r<=n;r++)for(let c=0;c<=n;c++)s+=`<circle cx="${M+c*CS}" cy="${M+r*CS}" r="5" style="fill:var(--tx)"/>`;
+  if(human)for(let e=0;e<S.ne;e++){if(S.arm==="E"?(S.E[e]&&!S.A[e].some(b=>S.own[b])):!S.E[e]){const[a,b,c,d]=xy(e);s+=`<line class="hit" data-e="${e}" x1="${a}" y1="${b}" x2="${c}" y2="${d}"/>`}}
+  const sv=$("sv");sv.setAttribute("viewBox",`0 0 ${W} ${W}`);sv.innerHTML=s;
+  $("score").innerHTML=Array.from({length:S.np},(_,i)=>i+1).map(p=>`<div style="border-color:${COL[p]}" class="${!S.over&&S.cur===p?"now":""}"><b>${S.sc[p]}</b><span>${nm2(p)}</span></div>`).join("");
+  $("pubar").style.display=S.on&&!S.over?"":"none";
+  document.querySelectorAll("#pubar button").forEach(b=>{
+    const t=b.dataset.t,have=S.pu[S.cur][t];
+    b.textContent=LBL[t]+(have?"":" (used)");b.disabled=!human||!have;b.className=S.arm===t?"pri":""})}
+function setup(){const two=$("opp").value==="p";$("npl").style.display=two?"":"none";$("lvll").style.display=two?"none":"";$("fl").style.display=two?"none":""}
+$("opp").onchange=setup;setup();
+$("new").onclick=newGame;
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+/* ===== record, save, load and replay ===== */
+(function(){
+const GAME="dots-and-boxes",SKIP=["A"];
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const ser=o=>JSON.stringify(o,(k,v)=>{if(SKIP.includes(k))return undefined;if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const exGet=()=>(null);
+const exSet=e=>{if(!e)return;};
+const post=()=>{S.A=Array.from({length:S.ne},(_,e)=>adj(S.n,e));};
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0,ls:"",pend:0};
+window.__REC=REC;
+const rinfo=t=>{$("rinfo").textContent=t},stat=()=>$("status").textContent;
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function settings(){const o={};document.querySelectorAll("select,input[type=checkbox]").forEach(el=>{if(el.id&&el.id!=="rspd")o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function recStart(){REC.cur={game:GAME,version:1,startedAt:new Date().toISOString(),settings:settings(),moves:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();REC.ls="";if(REC.pend){clearTimeout(REC.pend);REC.pend=0}updBtns()}
+function recFinish(result){const c=REC.cur;if(!c||c.result)return;c.result=result;c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();rinfo(`Game recorded (${c.moves.length} steps). Save it as JSON or press Instant replay.`)}
+function recTick(){
+  if(REC.replaying||!REC.cur||REC.cur.result||typeof S==="undefined"||!S)return;
+  const ex=exGet(),key=ser(S)+JSON.stringify(ex)+stat();
+  if(key===REC.ls)return;
+  const now=performance.now(),c=REC.cur;
+  if(!S.over&&c.moves.length&&now-REC.tl<300){if(!REC.pend)REC.pend=setTimeout(()=>{REC.pend=0;recTick()},320);return}
+  if(!S.over&&c.moves.length>=1500)return;
+  c.moves.push({n:c.moves.length+1,timeMs:Math.round(now-REC.t0),thinkMs:Math.round(now-REC.tl),status:stat(),ex,snap:JSON.parse(ser(S))});
+  REC.tl=now;REC.ls=key;
+  if(S.over)recFinish({text:stat()})}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`${GAME}-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your game as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(!d||d.game!==GAME||!Array.isArray(d.moves)||!d.moves.length||!d.settings){rinfo(d&&d.game&&d.game!==GAME?`That file is for another game (${d.game}).`:"That file is not a saved game for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.moves.length}-step game${d.result?" ("+d.result.text+")":""}. Press Replay loaded game.`);return true}
+function restore(m){
+  if(m.ex)exSet(m.ex);
+  S=deser(JSON.stringify(m.snap));post();
+  $("status").textContent=m.status||"";render()}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New game to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.moves||!r.moves.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result){REC.cur=null}
+  updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.moves.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();return}
+    const m=r.moves[i],wait=i===0?150:sp===0?150:Math.max(300,Math.min(8000,m.thinkMs||600))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;restore(m);i++;rinfo(`Replay: step ${i} of ${r.moves.length}`);next()},wait))};
+  rinfo(`Replay: ${r.moves.length} steps`);
+  next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved game (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;
+$("rrep").onclick=()=>playRecord(REC.loaded);
+$("rinst").onclick=()=>playRecord(REC.last);
+$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+const _render=render;
+render=function(){_render.apply(this,arguments);recTick()};
+const _ng=newGame;
+newGame=function(){
+  const prev=S,pc=REC.cur;
+  stopReplay(true);recStart();
+  _ng.apply(this,arguments);
+  if(S===prev)REC.cur=pc};
+$("new").onclick=()=>newGame();
+rinfo("Finish a game to save it as JSON, or load a saved game to replay it.");
+})();
+newGame();
+</script></body></html>

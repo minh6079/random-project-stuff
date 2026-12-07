@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ludo</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--ok:#2a9d5c;--c1:#fbfcfd;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--c1:#1b2833;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--c1:#1b2833;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+#score{display:flex;gap:8px;margin:10px 0}#score div{flex:1;text-align:center;background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:6px}#score b{display:block;font-size:1.2rem}
+#score .now{box-shadow:0 0 0 3px var(--acc)}
+#dice{display:flex;align-items:center;justify-content:center;gap:16px;margin:8px 0}#die{font-size:3.2rem;line-height:1;min-width:60px;text-align:center}
+#sv{width:100%;max-width:600px;display:block;margin:10px auto;background:var(--card);border:1px solid var(--bd);border-radius:12px}
+.mv{stroke:#ffd166;stroke-width:.16;cursor:pointer;animation:pu .8s infinite alternate}@keyframes pu{to{stroke-width:.04}}
+.sel{cursor:pointer}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}.sw input{position:absolute;opacity:0}.sw .tr{width:58px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .25s}.sw .tr::after{content:"💤";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .25s}.sw input:checked+.tr{background:var(--ok)}.sw input:checked+.tr::after{content:"⚡";transform:translateX(28px)}.sw input:focus-visible+.tr{outline:2px solid var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Ludo</h1>
+<div class="hint">Race all four of your tokens around the board and home.</div>
+<div class="bar">
+ <label>Play against <select id="opp"><option value="r">Robots</option><option value="p">Local players</option></select></label>
+ <label>Players <select id="np"><option>2</option><option>3</option><option selected>4</option></select></label>
+ <label id="lvll">Robot level <select id="lvl"><option value="easy">Easy</option><option value="mid">Medium</option><option value="hard">Hard</option><option value="imp">Impossible</option></select></label>
+ <label class="sw"><input type="checkbox" id="pu"><span class="tr"></span><span>Power-ups</span></label>
+ <button id="new" class="pri">New game</button>
+ <button id="theme">Theme: Auto</button>
+</div>
+<div class="bar" id="pubar" style="display:none"><button data-t="C"></button><button data-t="S"></button><button data-t="T"></button></div>
+<div class="bar" id="pick" style="display:none"><span class="hint">Pick your roll:</span></div>
+<div class="bar" id="recbar">
+ <button id="rsave" class="pri" style="display:none">Save game (.json)</button>
+ <button id="rload">Load game (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded game</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div id="score"></div>
+<div id="dice"><div id="die">🎲</div><button id="roll" class="pri">Roll</button></div>
+<svg id="sv" viewBox="0 0 15 15"></svg>
+<p class="hint">Roll a 6 to bring a token out of its base onto your start square. Tokens travel clockwise around the loop, then up your colored home column to the center; you need the exact number to land on the center. Landing on an opponent’s token sends it back to its base, except on ★ squares (starts and stars), which are safe. A 6, a capture, or reaching the center earns another roll. If no token can move, the turn passes. The first player with all four tokens in the center wins. Power-ups (flip the ⚡ switch before starting; each player gets one of each, robots get none; none of them costs a turn): 🎯 Pick roll chooses your die number instead of rolling. 🛡️ Shield protects one of your tokens on the loop from captures and traps until your next turn. 🪤 Trap marks an empty, unsafe loop square: the first opponent token that lands there goes back to base. Robot levels: Easy moves at random. Medium prefers captures, leaving base, and finishing. Hard also dodges danger, avoids traps, and values safe squares. Impossible weighs the risk to all four of its tokens after every possible move and sets up its own captures. It plays the best move for every roll, but it cannot beat the dice, so a lucky human can still win.</p>
+</main>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+<script>
+const $=id=>document.getElementById(id),ri=n=>Math.floor(Math.random()*n),sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const COL=["#e5484d","#12a57f","#f0a000","#4c6ef5"],NM=["Red","Green","Yellow","Blue"],SAFE=new Set([1,9,14,22,27,35,40,48]),FACE="⚀⚁⚂⚃⚄⚅";
+const LP=[];
+for(let x=0;x<=5;x++)LP.push([x,6]);for(let y=5;y>=0;y--)LP.push([6,y]);LP.push([7,0]);
+for(let y=0;y<=5;y++)LP.push([8,y]);for(let x=9;x<=14;x++)LP.push([x,6]);LP.push([14,7]);
+for(let x=14;x>=9;x--)LP.push([x,8]);for(let y=9;y<=14;y++)LP.push([8,y]);LP.push([7,14]);
+for(let y=14;y>=9;y--)LP.push([6,y]);for(let x=5;x>=0;x--)LP.push([x,8]);LP.push([0,7]);
+const HC=[[1,2,3,4,5].map(x=>[x,7]),[1,2,3,4,5].map(y=>[7,y]),[13,12,11,10,9].map(x=>[x,7]),[13,12,11,10,9].map(y=>[7,y])];
+const QO=[[0,0],[9,0],[9,9],[0,9]],SL=[[2,2],[4,2],[2,4],[4,4]];
+const abs=(k,r)=>(1+13*k+r)%52;
+let S;
+const msg=t=>$("status").textContent=t;
+const nm2=i=>NM[S.pl[i]]+(S.rob[i]?" (Robot)":S.rob.some(x=>x)?" (You)":"");
+function later(ms,fn){const s=S;setTimeout(()=>{if(S===s&&!s.over)fn()},ms)}
+function newGame(){
+  const np=+$("np").value,rob=$("opp").value==="r",A=f=>Array.from({length:np},f);
+  S={np,pl:np===2?[0,2]:np===3?[0,1,2]:[0,1,2,3],cur:0,lvl:$("lvl").value,on:$("pu").checked,rob:A((_,i)=>rob&&i>0),
+    pos:A(()=>[-1,-1,-1,-1]),sh:A(()=>[0,0,0,0]),traps:[],pu:A(()=>({C:1,S:1,T:1})),phase:"roll",die:0,mv:[],arm:null,over:false};
+  startTurn()}
+function startTurn(){
+  S.sh[S.cur]=[0,0,0,0];S.phase="roll";S.die=0;S.arm=null;msg(nm2(S.cur)+": roll the die.");render();
+  if(S.rob[S.cur])later(700,()=>roll())}
+function movable(i,d){const a=[];S.pos[i].forEach((r,t)=>{if(r<0?d===6:r+d<=56)a.push(t)});return a}
+function threat(i,idx){let n=0;
+  S.pos.forEach((arr,j)=>{if(j!==i)arr.forEach(q=>{if(q>=0&&q<=50){const df=(idx-abs(S.pl[j],q)+52)%52;if(df>=1&&df<=6)n++}})});return n}
+function aiPick(i,d,mv){
+  if(S.lvl==="easy")return mv[ri(mv.length)];
+  if(S.lvl==="imp")return impPick(i,d,mv);
+  const k=S.pl[i],hard=S.lvl==="hard";let best=-1e9,bt=mv[0];
+  for(const t of mv){
+    const r=S.pos[i][t],nr=r<0?0:r+d,idx=nr<=50?abs(k,nr):-1;let s=nr*.5+Math.random()*.01;
+    if(nr===56)s+=80;if(r<0)s+=55;if(nr>50&&r<=50)s+=20;
+    if(idx>=0){
+      if(SAFE.has(idx))s+=25;
+      else{S.pos.forEach((arr,j)=>{if(j!==i)arr.forEach((q,u)=>{if(q>=0&&q<=50&&abs(S.pl[j],q)===idx&&!S.sh[j][u])s+=100+q})});
+        if(hard&&S.traps.some(x=>x.idx===idx&&x.owner!==i))s-=90}}
+    if(hard){const th=x=>x>=0&&!SAFE.has(x)?threat(i,x):0;s+=(th(r>=0&&r<=50?abs(k,r):-1)-th(idx))*(30+(r>0?r/2:0))}
+    if(s>best){best=s;bt=t}}
+  return bt}
+function pcap(i,idx,P){
+  if(idx<0||SAFE.has(idx))return 0;const ds=new Set();
+  P.forEach((arr,j)=>{if(j!==i)arr.forEach(q=>{if(q>=0&&q<=50){const df=(idx-abs(S.pl[j],q)+52)%52;if(df>=1&&df<=6)ds.add(df)}})});
+  return ds.size/6}
+function impPick(i,d,mv){
+  const k=S.pl[i];let best=-1e9,bt=mv[0];
+  for(const t of mv){
+    const P=S.pos.map(a=>a.slice()),r=P[i][t],nr=r<0?0:r+d;let s=0;P[i][t]=nr;
+    const idx=nr<=50?abs(k,nr):-1;
+    if(nr===56)s+=90;if(r<0)s+=60;if(nr>50&&r<=50)s+=25;
+    if(idx>=0&&!SAFE.has(idx)){
+      P.forEach((arr,j)=>{if(j!==i)arr.forEach((q,u)=>{if(q>=0&&q<=50&&abs(S.pl[j],q)===idx&&!S.sh[j][u]){arr[u]=-1;s+=110+q*1.5}})});
+      if(S.traps.some(x=>x.idx===idx&&x.owner!==i)&&!S.sh[i][t])s-=120}
+    if(idx>=0&&SAFE.has(idx))s+=22;
+    P[i].forEach((q,u)=>{if(q>=0&&q<=50&&!S.sh[i][u])s-=pcap(i,abs(k,q),P)*(35+q*1.8)});
+    if(idx>=0)P.forEach((arr,j)=>{if(j!==i)arr.forEach(q=>{if(q>=0&&q<=50){const a=abs(S.pl[j],q),df=(a-idx+52)%52;if(df>=1&&df<=6&&!SAFE.has(a))s+=6}})});
+    s+=nr*.7+Math.random()*.01;
+    if(s>best){best=s;bt=t}}
+  return bt}
+async function roll(f){
+  if(S.phase!=="roll")return;
+  const s=S;s.phase="anim";s.arm=null;$("pick").style.display="none";
+  for(let q=0;q<7;q++){s.die=ri(6)+1;render();await sleep(60)}
+  if(S!==s)return;
+  const d=f||ri(6)+1,i=s.cur,mv=movable(i,d);s.die=d;
+  if(!mv.length){msg(nm2(i)+" rolled "+d+": no move.");render();later(900,()=>next(false));return}
+  s.mv=mv;s.phase="move";
+  if(s.rob[i]){msg(nm2(i)+" rolled "+d+".");render();later(650,()=>apply(i,aiPick(i,d,mv),d))}
+  else if(mv.length===1){msg("You rolled "+d+".");render();later(450,()=>apply(i,mv[0],d))}
+  else{msg(nm2(i)+" rolled "+d+": tap a glowing token.");render()}}
+function apply(i,t,d){
+  const k=S.pl[i],r=S.pos[i][t],nr=r<0?0:r+d;let cap=0,hit=false;
+  S.pos[i][t]=nr;
+  if(nr<=50){const idx=abs(k,nr);
+    if(!SAFE.has(idx)){
+      S.pos.forEach((arr,j)=>{if(j!==i)arr.forEach((q,u)=>{if(q>=0&&q<=50&&abs(S.pl[j],q)===idx&&!S.sh[j][u]){arr[u]=-1;cap++}})});
+      const tr=S.traps.findIndex(x=>x.idx===idx&&x.owner!==i);
+      if(tr>=0&&!S.sh[i][t]){S.traps.splice(tr,1);S.pos[i][t]=-1;hit=true}}}
+  S.mv=[];S.phase="anim";
+  if(S.pos[i].every(x=>x===56)){S.over=true;S.phase="over";msg("🎉 "+nm2(i)+" wins!");render();return}
+  const extra=!hit&&(d===6||cap>0||nr===56);
+  msg(hit?nm2(i)+" hit a trap and goes back to base!":cap?nm2(i)+" captured "+cap+" token"+(cap>1?"s":"")+"! Roll again.":nr===56?nm2(i)+" got a token home! Roll again.":d===6&&r>=0||d===6?nm2(i)+" rolled a 6: roll again.":"");
+  render();later(550,()=>next(extra))}
+function next(extra){
+  if(extra){S.phase="roll";S.die=0;S.arm=null;msg(nm2(S.cur)+": roll again.");render();if(S.rob[S.cur])later(700,()=>roll())}
+  else{S.cur=(S.cur+1)%S.np;startTurn()}}
+const human=()=>!S.over&&!S.rob[S.cur];
+const LBL={C:"🎯 Pick roll",S:"🛡️ Shield",T:"🪤 Trap"};
+document.querySelectorAll("#pubar button").forEach(b=>b.onclick=()=>{
+  const t=b.dataset.t;if(!S.on||!human()||!S.pu[S.cur][t])return;
+  if(t==="C"&&S.phase!=="roll")return;if(S.phase!=="roll"&&S.phase!=="move")return;
+  S.arm=S.arm===t?null:t;
+  msg(S.arm==="C"?"Pick the number you want to roll.":S.arm==="S"?"Shield: tap one of your tokens on the loop.":S.arm==="T"?"Trap: tap an empty, unsafe loop square.":nm2(S.cur)+": go on.");render()});
+$("roll").onclick=()=>{if(human()&&S.phase==="roll")roll()};
+for(let n=1;n<=6;n++){const b=document.createElement("button");b.textContent=FACE[n-1]+" "+n;b.onclick=()=>{if(S.arm!=="C"||S.phase!=="roll")return;S.pu[S.cur].C=0;S.arm=null;roll(n)};$("pick").appendChild(b)}
+$("sv").onclick=ev=>{
+  const d=ev.target.dataset;if(!d||!human())return;
+  if(d.t!==undefined&&S.phase==="move"&&!S.arm)apply(S.cur,+d.t,S.die);
+  else if(d.s!==undefined&&S.arm==="S"){S.sh[S.cur][+d.s]=1;S.pu[S.cur].S=0;S.arm=null;msg(nm2(S.cur)+" shielded a token.");render()}
+  else if(d.i!==undefined&&S.arm==="T"){S.traps.push({idx:+d.i,owner:S.cur});S.pu[S.cur].T=0;S.arm=null;msg(nm2(S.cur)+" set a trap.");render()}};
+function tc(i,t){
+  const k=S.pl[i],r=S.pos[i][t];
+  if(r<0){const[ox,oy]=QO[k],[sx,sy]=SL[t];return[ox+sx,oy+sy]}
+  if(r<=50){const p=LP[abs(k,r)];return[p[0]+.5,p[1]+.5]}
+  if(r<56){const p=HC[k][r-51];return[p[0]+.5,p[1]+.5]}
+  const o=[[-.55,0],[0,-.55],[.55,0],[0,.55]][k];return[7.5+o[0]+(t-1.5)*.07,7.5+o[1]+(t-1.5)*.07]}
+function render(){
+  let s="";
+  for(let k=0;k<4;k++){const[ox,oy]=QO[k],on=S.pl.includes(k);
+    s+=`<rect x="${ox+.1}" y="${oy+.1}" width="5.8" height="5.8" rx=".5" fill="${COL[k]}" opacity="${on?.4:.12}"/><rect x="${ox+1}" y="${oy+1}" width="4" height="4" rx=".5" style="fill:var(--card)"/>`;
+    for(const[sx,sy]of SL)s+=`<circle cx="${ox+sx}" cy="${oy+sy}" r=".5" fill="${COL[k]}" opacity="${on?.35:.1}"/>`}
+  LP.forEach(([x,y])=>s+=`<rect x="${x}" y="${y}" width="1" height="1" style="fill:var(--c1);stroke:var(--bd)" stroke-width=".05"/>`);
+  HC.forEach((c,k)=>c.forEach(([x,y])=>s+=`<rect x="${x}" y="${y}" width="1" height="1" fill="${COL[k]}" opacity=".5" style="stroke:var(--bd)" stroke-width=".05"/>`));
+  for(let k=0;k<4;k++){const p=LP[abs(k,0)];s+=`<rect x="${p[0]}" y="${p[1]}" width="1" height="1" fill="${COL[k]}" opacity=".65"/>`}
+  SAFE.forEach(i=>s+=`<text x="${LP[i][0]+.5}" y="${LP[i][1]+.72}" text-anchor="middle" font-size=".65" style="fill:var(--mut)">★</text>`);
+  const T=["6,6 6,9 7.5,7.5","6,6 9,6 7.5,7.5","9,6 9,9 7.5,7.5","6,9 9,9 7.5,7.5"];
+  T.forEach((p,k)=>s+=`<polygon points="${p}" fill="${COL[k]}" opacity="${S.pl.includes(k)?.85:.25}"/>`);
+  S.traps.forEach(x=>s+=`<text x="${LP[x.idx][0]+.5}" y="${LP[x.idx][1]+.75}" text-anchor="middle" font-size=".7" fill="${COL[S.pl[x.owner]]}">⚠</text>`);
+  const hu=human(),tokens=[],g={};
+  S.pos.forEach((arr,i)=>arr.forEach((r,t)=>{const[x,y]=tc(i,t),key=r<0||r===56?"u"+i+t:x+","+y;(g[key]=g[key]||[]).push({i,t,x,y,r})}));
+  if(hu&&S.arm==="T"){const occ=new Set();S.pos.forEach((a,i)=>a.forEach(r=>{if(r>=0&&r<=50)occ.add(abs(S.pl[i],r))}));
+    LP.forEach(([x,y],idx)=>{if(!SAFE.has(idx)&&!occ.has(idx)&&!S.traps.some(q=>q.idx===idx))s+=`<rect class="sel" data-i="${idx}" x="${x}" y="${y}" width="1" height="1" fill="#ffd166" opacity=".65"/>`})}
+  Object.values(g).forEach(a=>a.forEach((o,j)=>{
+    const n=a.length,rad=n>1?.27:.38,x=o.x+(n>1?(j-(n-1)/2)*.3:0),y=o.y,k=S.pl[o.i];
+    let at="";
+    if(hu&&o.i===S.cur){
+      if(S.arm==="S"&&o.r>=0&&o.r<=50&&!S.sh[o.i][o.t])at=`class="sel" data-s="${o.t}" stroke="#ffd166" stroke-width=".14"`;
+      else if(!S.arm&&S.phase==="move"&&S.mv.includes(o.t))at=`class="mv" data-t="${o.t}"`}
+    if(S.sh[o.i][o.t])s+=`<circle cx="${x}" cy="${y}" r="${rad+.12}" fill="none" stroke="#6fd3ff" stroke-width=".1" stroke-dasharray=".15 .1"/>`;
+    s+=`<circle cx="${x}" cy="${y}" r="${rad}" fill="${COL[k]}" stroke="#fff" stroke-width=".08" ${at}/>`}));
+  $("sv").innerHTML=s;
+  $("score").innerHTML=S.pl.map((k,i)=>`<div style="border-color:${COL[k]}" class="${!S.over&&S.cur===i?"now":""}"><b>${S.pos[i].filter(r=>r===56).length}/4</b><span>${nm2(i)}</span></div>`).join("");
+  $("die").textContent=S.die?FACE[S.die-1]:"🎲";
+  $("roll").disabled=!(hu&&S.phase==="roll");
+  $("pubar").style.display=S.on&&!S.over?"":"none";
+  $("pick").style.display=S.arm==="C"&&hu?"":"none";
+  document.querySelectorAll("#pubar button").forEach(b=>{
+    const t=b.dataset.t,have=S.pu[S.cur][t];
+    b.textContent=LBL[t]+(have?"":" (used)");
+    b.disabled=!hu||!have||!(S.phase==="roll"||(S.phase==="move"&&t!=="C"));b.className=S.arm===t?"pri":""})}
+function setup(){$("lvll").style.display=$("opp").value==="r"?"":"none"}
+$("opp").onchange=setup;setup();
+$("new").onclick=newGame;
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+/* ===== record, save, load and replay ===== */
+(function(){
+const GAME="ludo",SKIP=[];
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const ser=o=>JSON.stringify(o,(k,v)=>{if(SKIP.includes(k))return undefined;if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const exGet=()=>(null);
+const exSet=e=>{if(!e)return;};
+const post=()=>{};
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0,ls:"",pend:0};
+window.__REC=REC;
+const rinfo=t=>{$("rinfo").textContent=t},stat=()=>$("status").textContent;
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function settings(){const o={};document.querySelectorAll("select,input[type=checkbox]").forEach(el=>{if(el.id&&el.id!=="rspd")o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function recStart(){REC.cur={game:GAME,version:1,startedAt:new Date().toISOString(),settings:settings(),moves:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();REC.ls="";if(REC.pend){clearTimeout(REC.pend);REC.pend=0}updBtns()}
+function recFinish(result){const c=REC.cur;if(!c||c.result)return;c.result=result;c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();rinfo(`Game recorded (${c.moves.length} steps). Save it as JSON or press Instant replay.`)}
+function recTick(){
+  if(REC.replaying||!REC.cur||REC.cur.result||typeof S==="undefined"||!S)return;
+  const ex=exGet(),key=ser(S)+JSON.stringify(ex)+stat();
+  if(key===REC.ls)return;
+  const now=performance.now(),c=REC.cur;
+  if(!S.over&&c.moves.length&&now-REC.tl<300){if(!REC.pend)REC.pend=setTimeout(()=>{REC.pend=0;recTick()},320);return}
+  if(!S.over&&c.moves.length>=1500)return;
+  c.moves.push({n:c.moves.length+1,timeMs:Math.round(now-REC.t0),thinkMs:Math.round(now-REC.tl),status:stat(),ex,snap:JSON.parse(ser(S))});
+  REC.tl=now;REC.ls=key;
+  if(S.over)recFinish({text:stat()})}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`${GAME}-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your game as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(!d||d.game!==GAME||!Array.isArray(d.moves)||!d.moves.length||!d.settings){rinfo(d&&d.game&&d.game!==GAME?`That file is for another game (${d.game}).`:"That file is not a saved game for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.moves.length}-step game${d.result?" ("+d.result.text+")":""}. Press Replay loaded game.`);return true}
+function restore(m){
+  if(m.ex)exSet(m.ex);
+  S=deser(JSON.stringify(m.snap));post();
+  $("status").textContent=m.status||"";render()}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New game to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.moves||!r.moves.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result){REC.cur=null}
+  updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.moves.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();return}
+    const m=r.moves[i],wait=i===0?150:sp===0?150:Math.max(300,Math.min(8000,m.thinkMs||600))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;restore(m);i++;rinfo(`Replay: step ${i} of ${r.moves.length}`);next()},wait))};
+  rinfo(`Replay: ${r.moves.length} steps`);
+  next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved game (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;
+$("rrep").onclick=()=>playRecord(REC.loaded);
+$("rinst").onclick=()=>playRecord(REC.last);
+$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+const _render=render;
+render=function(){_render.apply(this,arguments);recTick()};
+const _ng=newGame;
+newGame=function(){
+  const prev=S,pc=REC.cur;
+  stopReplay(true);recStart();
+  _ng.apply(this,arguments);
+  if(S===prev)REC.cur=pc};
+$("new").onclick=()=>newGame();
+rinfo("Finish a game to save it as JSON, or load a saved game to replay it.");
+})();
+newGame();
+</script></body></html>

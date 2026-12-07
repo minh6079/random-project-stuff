@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spindle</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--ok:#2a9d5c;--p1:#4c6ef5;--p2:#e8590c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+#score{display:flex;gap:8px;margin:10px 0}#score div{flex:1;text-align:center;background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:6px}#score b{display:block;font-size:1.3rem}
+#score .t1{border-color:var(--p1)}#score .t2{border-color:var(--p2)}#score .now{box-shadow:0 0 0 3px var(--acc)}
+#tw{display:flex;gap:10px;justify-content:center;align-items:flex-end;margin:16px auto;max-width:640px}
+.tw{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;padding:8px 4px;border-radius:10px;background:var(--card);border:2px solid var(--bd);user-select:none}
+.tw.ok{cursor:pointer;border-color:var(--ok)}.tw.sel{border-color:#ffd166;border-style:dashed;cursor:pointer}.tw.lock{opacity:.55}
+.disc{height:28px;border-radius:14px;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:.9rem;text-shadow:0 1px 2px #0006}
+.tw.ok .disc.top,.tw.sel .disc.top{box-shadow:0 0 0 3px #ffd166}
+.base{font-size:.8rem;color:var(--mut);margin-top:4px;min-height:1.2em}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}.sw input{position:absolute;opacity:0}.sw .tr{width:58px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .25s}.sw .tr::after{content:"💤";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .25s}.sw input:checked+.tr{background:var(--ok)}.sw input:checked+.tr::after{content:"⚡";transform:translateX(28px)}.sw input:focus-visible+.tr{outline:2px solid var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Spindle</h1>
+<div class="hint">Take discs from the towers, but never from the tower your opponent just used.</div>
+<div class="bar">
+ <label>Play against <select id="opp"><option value="r">Robot</option><option value="p">Two players</option></select></label>
+ <label>Towers <select id="tw3"><option>3</option><option>4</option><option selected>5</option></select></label>
+ <label>Discs each <select id="ds"><option>5</option><option>6</option><option selected>7</option><option>8</option></select></label>
+ <label id="lvll">Robot level <select id="lvl"><option value="easy">Easy</option><option value="mid">Medium</option><option value="hard">Hard</option><option value="imp">Impossible</option></select></label>
+ <label id="fl">Goes first <select id="first"><option value="p">You</option><option value="r">Robot</option></select></label>
+ <label class="sw"><input type="checkbox" id="pu"><span class="tr"></span><span>Power-ups</span></label>
+ <button id="new" class="pri">New game</button>
+ <button id="theme">Theme: Auto</button>
+</div>
+<div class="bar" id="pubar" style="display:none"><button data-t="U"></button><button data-t="M"></button><button data-t="W"></button></div>
+<div class="bar" id="recbar">
+ <button id="rsave" class="pri" style="display:none">Save game (.json)</button>
+ <button id="rload">Load game (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded game</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div id="score"><div class="t1" id="b1"><b id="s1">0</b><span id="n1"></span></div><div class="t2" id="b2"><b id="s2">0</b><span id="n2"></span></div></div>
+<div id="tw"></div>
+<p class="hint">On your turn, take the top disc of any tower and add its number to your score. The one rule: you cannot take from the tower (🔒) your opponent took from last turn. If the only discs left are on the locked tower, you pass and the lock is lifted. Wide discs are big numbers. When every disc is gone, the higher total wins. The first mover has an edge, so you choose who goes first. Power-ups (flip the ⚡ switch before starting; each player gets one of each, the robot gets none; none takes a turn): 🔓 Unlock lets you take from the locked tower this turn. ✨ Midas doubles the disc you take this turn. 🔄 Swap trades the top discs of two towers (tap the two towers). Robot levels: Easy takes at random. Medium thinks two moves ahead. Hard thinks six moves ahead. Impossible solves the whole game exactly and never makes a mistake, so the most you can do against it is hold a draw or win when the layout and starting order favor you.</p>
+</main>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+<script>
+const $=id=>document.getElementById(id),ri=n=>Math.floor(Math.random()*n);
+const NAME=["","Blue","Orange"];
+let S,K=5,D=7;
+const msg=t=>$("status").textContent=t;
+const nm2=p=>NAME[p]+(S.rob[p]?" (Robot)":S.rob[3-p]?" (You)":"");
+function newGame(){
+  K=+$("tw3").value;D=+$("ds").value;
+  const two=$("opp").value==="p",first=$("first").value==="r";
+  S={T:Array.from({length:K},()=>Array.from({length:D},()=>1+ri(9))),sc:[0,0,0],cur:1,last:-1,rob:two?[false,false,false]:[false,first,!first],
+    lvl:$("lvl").value,on:$("pu").checked,pu:{1:{U:1,M:1,W:1},2:{U:1,M:1,W:1}},unlock:false,mid:false,arm:null,swapA:-1,over:false,busy:false,note:""};
+  turn()}
+function turn(){
+  for(;;){
+    const p=S.cur,left=S.T.reduce((a,t)=>a+t.length,0);
+    if(!left){finish();return}
+    if(S.T.some((t,i)=>t.length&&i!==S.last))break;
+    if(S.on&&!S.rob[p]&&S.pu[p].U)break;
+    S.note=nm2(p)+" had to pass. ";S.last=-1;S.cur=3-p}
+  const p=S.cur;
+  msg(S.note+nm2(p)+(S.rob[p]?" is thinking…":": take a disc."));S.note="";render();
+  if(S.rob[p])robot()}
+function finish(){
+  S.over=true;S.busy=false;const[,a,b]=S.sc;
+  msg(a===b?`Draw, ${a} to ${b}.`:`🎉 ${nm2(a>b?1:2)} wins, ${Math.max(a,b)} to ${Math.min(a,b)}!`);render()}
+function take(i){
+  const p=S.cur,v=S.T[i].pop();let g=v;
+  if(S.mid){g*=2;S.pu[p].M=0;S.mid=false}
+  if(S.unlock&&i===S.last)S.pu[p].U=0;S.unlock=false;
+  S.sc[p]+=g;S.last=i;S.cur=3-p;S.arm=null;S.swapA=-1;
+  S.note=NAME[p]+" took "+v+(g>v?" (×2 = "+g+")":"")+". ";turn()}
+function click(i){
+  if(S.over||S.busy||S.rob[S.cur])return;
+  const p=S.cur,t=S.T[i];
+  if(S.arm==="W"){
+    if(!t.length){msg("Pick a tower that still has discs.");return}
+    if(S.swapA<0){S.swapA=i;msg("Now tap the second tower.");render();return}
+    if(S.swapA===i){S.swapA=-1;msg("Swap: tap two towers.");render();return}
+    const a=S.T[S.swapA],x=a.pop(),y=t.pop();a.push(y);t.push(x);
+    S.pu[p].W=0;S.arm=null;S.swapA=-1;msg(nm2(p)+" swapped two top discs. Now take a disc.");render();return}
+  if(t.length&&(i!==S.last||S.unlock))take(i)}
+const LBL={U:"🔓 Unlock",M:"✨ Midas",W:"🔄 Swap"};
+document.querySelectorAll("#pubar button").forEach(b=>b.onclick=()=>{
+  const k=b.dataset.t,p=S.cur;if(S.over||S.busy||S.rob[p]||!S.on||!S.pu[p][k])return;
+  if(k==="U"){S.unlock=!S.unlock;S.arm=null;msg(S.unlock?"Unlock: you may take from any tower this turn.":nm2(p)+": take a disc.")}
+  else if(k==="M"){S.mid=!S.mid;msg(S.mid?"Midas: the disc you take counts double.":nm2(p)+": take a disc.")}
+  else{S.arm=S.arm==="W"?null:"W";S.swapA=-1;msg(S.arm?"Swap: tap two towers to trade their top discs.":nm2(p)+": take a disc.")}
+  render()});
+function render(){
+  const p=S.cur,human=!S.over&&!S.busy&&!S.rob[p],box=$("tw");
+  box.innerHTML="";
+  S.T.forEach((t,i)=>{
+    const d=document.createElement("div"),can=human&&!S.arm&&t.length&&(i!==S.last||S.unlock);
+    d.className="tw"+(can?" ok":"")+(human&&S.arm==="W"&&t.length?" sel":"")+(i===S.last&&!S.unlock?" lock":"");
+    d.style.minHeight=(D*31+40)+"px";
+    for(let k=t.length-1;k>=0;k--){
+      const v=t[k],e=document.createElement("div");
+      e.className="disc"+(k===t.length-1?" top":"");e.textContent=v;
+      e.style.width=(30+v*7.7)+"%";e.style.background=`hsl(${210-v*20} 62% 42%)`;d.appendChild(e)}
+    const bs=document.createElement("div");bs.className="base";bs.textContent=i===S.last&&!S.over?"🔒":(S.swapA===i?"swap?":"");d.appendChild(bs);
+    d.onclick=()=>click(i);box.appendChild(d)});
+  $("s1").textContent=S.sc[1];$("s2").textContent=S.sc[2];$("n1").textContent=nm2(1);$("n2").textContent=nm2(2);
+  $("b1").classList.toggle("now",!S.over&&p===1);$("b2").classList.toggle("now",!S.over&&p===2);
+  $("pubar").style.display=S.on&&!S.over?"":"none";
+  document.querySelectorAll("#pubar button").forEach(b=>{
+    const k=b.dataset.t,have=S.pu[p][k];
+    b.textContent=LBL[k]+(have?"":" (used)");b.disabled=!human||!have;
+    b.className=(k==="U"&&S.unlock)||(k==="M"&&S.mid)||(k==="W"&&S.arm==="W")?"pri":""})}
+/* robot */
+function srch(h,last,d,memo){
+  if(d===0)return 0;
+  let key=0;
+  if(memo){for(let i=0;i<K;i++)key=key*(D+1)+h[i];key=key*8+last+1;const m=memo.get(key);if(m!==undefined)return m}
+  let best=-1e9,ne=false;
+  for(let i=0;i<K;i++){
+    if(!h[i])continue;ne=true;if(i===last)continue;
+    const v=S.T[i][h[i]-1];h[i]--;const r=v-srch(h,i,d-1,memo);h[i]++;if(r>best)best=r}
+  if(best===-1e9)best=ne?-srch(h,-1,d-1,memo):0;
+  if(memo)memo.set(key,best);
+  return best}
+function aiPick(){
+  const h=S.T.map(t=>t.length),L=[];
+  for(let i=0;i<K;i++)if(h[i]&&i!==S.last)L.push(i);
+  if(S.lvl==="easy")return L[ri(L.length)];
+  const d=S.lvl==="imp"?99:S.lvl==="hard"?6:2,memo=S.lvl==="imp"?new Map():null;
+  let best=-1e9,bl=[];
+  for(const i of L){
+    const v=S.T[i][h[i]-1];h[i]--;const r=v-srch(h,i,d-1,memo);h[i]++;
+    if(r>best){best=r;bl=[i]}else if(r===best)bl.push(i)}
+  return bl[ri(bl.length)]}
+function robot(){
+  const s=S;s.busy=true;render();
+  setTimeout(()=>{if(S!==s||s.over)return;const i=aiPick();s.busy=false;take(i)},600)}
+function setup(){const two=$("opp").value==="p";$("lvll").style.display=two?"none":"";$("fl").style.display=two?"none":""}
+$("opp").onchange=setup;setup();
+$("new").onclick=newGame;
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+/* ===== record, save, load and replay ===== */
+(function(){
+const GAME="spindle",SKIP=[];
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const ser=o=>JSON.stringify(o,(k,v)=>{if(SKIP.includes(k))return undefined;if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const exGet=()=>(({K,D}));
+const exSet=e=>{if(!e)return;K=e.K;D=e.D;};
+const post=()=>{};
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0,ls:"",pend:0};
+window.__REC=REC;
+const rinfo=t=>{$("rinfo").textContent=t},stat=()=>$("status").textContent;
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function settings(){const o={};document.querySelectorAll("select,input[type=checkbox]").forEach(el=>{if(el.id&&el.id!=="rspd")o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function recStart(){REC.cur={game:GAME,version:1,startedAt:new Date().toISOString(),settings:settings(),moves:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();REC.ls="";if(REC.pend){clearTimeout(REC.pend);REC.pend=0}updBtns()}
+function recFinish(result){const c=REC.cur;if(!c||c.result)return;c.result=result;c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();rinfo(`Game recorded (${c.moves.length} steps). Save it as JSON or press Instant replay.`)}
+function recTick(){
+  if(REC.replaying||!REC.cur||REC.cur.result||typeof S==="undefined"||!S)return;
+  const ex=exGet(),key=ser(S)+JSON.stringify(ex)+stat();
+  if(key===REC.ls)return;
+  const now=performance.now(),c=REC.cur;
+  if(!S.over&&c.moves.length&&now-REC.tl<300){if(!REC.pend)REC.pend=setTimeout(()=>{REC.pend=0;recTick()},320);return}
+  if(!S.over&&c.moves.length>=1500)return;
+  c.moves.push({n:c.moves.length+1,timeMs:Math.round(now-REC.t0),thinkMs:Math.round(now-REC.tl),status:stat(),ex,snap:JSON.parse(ser(S))});
+  REC.tl=now;REC.ls=key;
+  if(S.over)recFinish({text:stat()})}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`${GAME}-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your game as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(!d||d.game!==GAME||!Array.isArray(d.moves)||!d.moves.length||!d.settings){rinfo(d&&d.game&&d.game!==GAME?`That file is for another game (${d.game}).`:"That file is not a saved game for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.moves.length}-step game${d.result?" ("+d.result.text+")":""}. Press Replay loaded game.`);return true}
+function restore(m){
+  if(m.ex)exSet(m.ex);
+  S=deser(JSON.stringify(m.snap));post();
+  $("status").textContent=m.status||"";render()}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New game to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.moves||!r.moves.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result){REC.cur=null}
+  updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.moves.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();return}
+    const m=r.moves[i],wait=i===0?150:sp===0?150:Math.max(300,Math.min(8000,m.thinkMs||600))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;restore(m);i++;rinfo(`Replay: step ${i} of ${r.moves.length}`);next()},wait))};
+  rinfo(`Replay: ${r.moves.length} steps`);
+  next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved game (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;
+$("rrep").onclick=()=>playRecord(REC.loaded);
+$("rinst").onclick=()=>playRecord(REC.last);
+$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+const _render=render;
+render=function(){_render.apply(this,arguments);recTick()};
+const _ng=newGame;
+newGame=function(){
+  const prev=S,pc=REC.cur;
+  stopReplay(true);recStart();
+  _ng.apply(this,arguments);
+  if(S===prev)REC.cur=pc};
+$("new").onclick=()=>newGame();
+rinfo("Finish a game to save it as JSON, or load a saved game to replay it.");
+})();
+newGame();
+</script></body></html>

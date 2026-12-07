@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snakes &amp; Ladders</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--c1:#e8f1fa;--c2:#d3e6f5;--lad:#2a9d5c;--snk:#e5484d;--ok:#2a9d5c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--c1:#1b3045;--c2:#1e3a52;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--c1:#1b3045;--c2:#1e3a52;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select{font:inherit;padding:8px 14px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.45;cursor:not-allowed}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+.wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:center;margin-top:14px;align-items:flex-start}
+.board{position:relative;flex:1 1 360px;max-width:600px;aspect-ratio:1;border:4px solid #8a5a2b;border-radius:14px;overflow:hidden;box-shadow:0 6px 24px rgba(0,0,0,.2)}
+.grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(10,1fr)}
+.c{position:relative;background:var(--c1);font-size:clamp(.5rem,1.6vw,.68rem);font-weight:600;line-height:1;color:var(--mut);padding:3px 4px;user-select:none}
+.c.alt{background:var(--c2)}
+
+.c.pk{outline:3px solid #ffd166;outline-offset:-3px;cursor:pointer}
+.c.ok{background:rgba(255,209,102,.55)!important;cursor:pointer}
+.tk{position:absolute;right:3px;bottom:3px;width:58%;display:grid;grid-template-columns:repeat(2,1fr);gap:2px;z-index:4}
+.tk i{aspect-ratio:1;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px #0008;font-style:normal;color:#fff;font-size:clamp(.4rem,1.2vw,.6rem);font-weight:800;display:flex;align-items:center;justify-content:center}
+svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.side{flex:1 1 260px;max-width:380px;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px}
+.pl{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;border:2px solid transparent}
+.pl.on{border-color:var(--acc)}
+.pl i{width:16px;height:16px;border-radius:50%;flex:none}
+.pl span{margin-left:auto;font-size:.8rem;color:var(--mut)}
+#die{font-size:2.4rem;text-align:center;min-height:56px}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}.sw input{position:absolute;opacity:0}.sw .tr{width:58px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .25s}.sw .tr::after{content:"💤";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .25s}.sw input:checked+.tr{background:var(--ok)}.sw input:checked+.tr::after{content:"⚡";transform:translateX(28px)}.sw input:focus-visible+.tr{outline:2px solid var(--acc)}
+.pl[data-p]{cursor:default}
+.sp{position:absolute;right:2px;top:2px;font-size:clamp(.5rem,1.6vw,.8rem);font-style:normal;font-weight:800;color:#5a3d00;background:#ffd166;border-radius:99px;padding:1px 4px;box-shadow:0 1px 2px #0004;z-index:3;white-space:nowrap}.sp:empty{display:none}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Snakes &amp; Ladders</h1>
+<div class="hint">1 to 4 players on one screen. First to square 100 wins (exact roll needed).</div>
+<div class="bar">
+ <label>Players <select id="np"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+ <label>Play against <select id="opp"><option value="r">Robots</option><option value="p">Local players</option></select></label>
+ <label style="display:none">Robot level <select id="lvl"><option value="easy">Easy</option><option value="mid">Medium</option><option value="hard">Hard</option><option value="imp">Impossible</option></select></label>
+ <label class="sw"><input type="checkbox" id="pu" checked><span class="tr"></span><span>Power-ups</span></label>
+ <button id="new" class="pri">New game</button>
+ <button id="theme">Theme: Auto</button>
+</div>
+<div class="bar" id="recbar">
+ <button id="rsave" class="pri" style="display:none">Save game (.json)</button>
+ <button id="rload">Load game (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded game</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div class="wrap">
+ <div class="board"><div id="g" class="grid"></div><svg id="sv" viewBox="0 0 100 100" preserveAspectRatio="none"></svg></div>
+ <div class="side">
+  <div id="pls"></div>
+  <div id="die"></div>
+  <div class="bar"><button id="roll" class="pri">Roll</button><button id="pS">💪 Super strength</button><button id="pH">🧙 Harry</button><button id="pP">🪂 Parachute</button><button id="pZ">❄️ Freeze</button><button id="cx" style="display:none">Cancel</button></div>
+  <div class="hint" id="ph"></div>
+ </div>
+</div>
+<p class="hint">Rules: ladders go up, snakes go down. Every ladder and snake spans 5 to 30 squares, so no 2-100 ladder or 99-1 snake. No ladder or snake ever starts or ends on square 1 or 100, and no two share a square. Each player has one 💪 Super strength (move a ladder’s start or finish) and one 🧙 Harry (talk to a snake and move its head or tail), usable once per turn before rolling. Moved ends follow the same rules as board generation. Special squares (gold tint): 🎲 roll again, +n forward 2 to 5, −n back 2 to 5, ⏮ back to square 1, ⏭ miss your next turn, 🔀 swap places with a random other player (2+ players). Specials never share a square with a ladder or snake end or with each other, and Harry and Super strength cannot move an end onto one. A ladder or snake reached after a +n or −n move still applies. The generator also avoids crossing or crowded lines when it can (cosmetic only; power-ups just follow the hard rules above). Robots (you are Red; with Robots selected and 1 player the game uses 2): the dice decide everything for a robot, and robots never use power-ups, so there are no robot levels here. Switch power-ups off with the ⚡ switch before pressing New game. Two more power-ups (one each per player; you may use one power-up per turn, before rolling): 🪂 Parachute makes you ignore the next snake you land on, once. ❄️ Freeze makes an opponent miss their next turn (tap their name in the list if there are several).</p>
+</main>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+<script>
+const $=id=>document.getElementById(id);
+const COL=["#e5484d","#4c6ef5","#12a57f","#f0a000"],NM=["Red","Blue","Green","Gold"];
+const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const MINL=5,MAXL=30;
+let S;
+function xy(n){const r=Math.floor((n-1)/10);let c=(n-1)%10;if(r%2)c=9-c;return[c*10+5,(9-r)*10+5]}
+function gen(){
+  const used=new Set([1,100]),L=[],K=[];
+  const R=n=>Math.floor((n-1)/10),dist=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]),segs=[];
+  const ccw=(A,B,C)=>(C[1]-A[1])*(B[0]-A[0])>(B[1]-A[1])*(C[0]-A[0]);
+  const xing=(A,B,C,D)=>ccw(A,C,D)!==ccw(B,C,D)&&ccw(A,B,C)!==ccw(A,B,D);
+  const fits=(a,b,t)=>{if(t>1500)return true;if(R(a)===R(b))return false;const A=xy(a),B=xy(b);
+    for(const s of segs)if(xing(A,B,s[0],s[1]))return false;
+    for(const e of used)if(dist(A,xy(e))<14||dist(B,xy(e))<14)return false;return true};
+  const add=(arr,a,b)=>{used.add(a);used.add(b);arr.push({a,b});segs.push([xy(a),xy(b)])};
+  for(let t=0;t<3000&&L.length<7;t++){const a=ri(2,94),b=a+ri(MINL,MAXL);if(b>99||used.has(a)||used.has(b)||!fits(a,b,t))continue;add(L,a,b)}
+  for(let t=0;t<3000&&K.length<7;t++){const a=ri(7,99),b=a-ri(MINL,MAXL);if(b<2||used.has(a)||used.has(b)||!fits(a,b,t))continue;add(K,a,b)}
+  const X=[],spec=[["re",3],["fw",3],["bk",3],["home",1],["skip",2]].concat(+$("np").value>1?[["swap",2]]:[]);
+  for(const[t,c]of spec){let k=0;for(let tr=0;tr<500&&k<c;tr++){
+    const s=ri(t==="bk"||t==="home"?10:2,t==="fw"?93:99),n=t==="fw"||t==="bk"?ri(2,5):0;
+    if(used.has(s))continue;used.add(s);X.push({s,t,n});k++}}
+  return{L,K,X}
+}
+function newGame(){
+  const rob=$("opp").value==="r",n=Math.max(+$("np").value,rob?2:1),g=gen();
+  S={n,rob:Array.from({length:n},(_,i)=>rob&&i>0),lvl:$("lvl").value,on:$("pu").checked,chute:Array(n).fill(false),cur:0,pos:Array(n).fill(1),L:g.L,K:g.K,X:g.X,skip:Array(n).fill(false),pu:Array.from({length:n},()=>({S:1,H:1,P:1,Z:1})),busy:false,over:false,rolled:false,used:false,mode:null};
+  $("die").textContent="";
+  msg(NM[0]+", roll the die or use a power-up.");render();kick()
+}
+const msg=t=>$("status").textContent=t;
+function items(k){return k==="S"?S.L:S.K}
+function validDest(k,i,end,sq){
+  const it=items(k)[i],used=new Set([1,100]);S.X.forEach(x=>used.add(x.s));
+  S.L.concat(S.K).forEach(x=>{if(x===it){const o=end==="a"?"b":"a";used.add(x[o])}else{used.add(x.a);used.add(x.b)}});
+  if(sq<2||sq>99||used.has(sq)||sq===it[end])return false;
+  const a=end==="a"?sq:it.a,b=end==="b"?sq:it.b,d=Math.abs(a-b);
+  if(d<MINL||d>MAXL)return false;
+  return k==="S"?a<b:a>b
+}
+function cellClick(n){
+  const m=S.mode;if(!m||S.busy||S.over||S.rob[S.cur]||m.k==="Z")return;
+  if(m.stage==="pick"){
+    const arr=items(m.k);
+    for(let i=0;i<arr.length;i++)for(const e of["a","b"])if(arr[i][e]===n){
+      const any=Array.from({length:98},(_,j)=>j+2).some(q=>validDest(m.k,i,e,q));
+      if(!any){msg("That end cannot move anywhere legal. Pick another.");return}
+      m.stage="dest";m.i=i;m.e=e;msg("Now tap a highlighted square for the new "+endName(m.k,e)+".");render();return}
+  }else if(m.stage==="dest"){
+    if(!validDest(m.k,m.i,m.e,n)){msg("Not allowed there. Tap a highlighted square.");return}
+    items(m.k)[m.i][m.e]=n;
+    S.pu[S.cur][m.k==="S"?"S":"H"]=0;S.used=true;S.mode=null;
+    msg(NM[S.cur]+" moved it. Now roll the die.");render()
+  }
+}
+function endName(k,e){return k==="S"?(e==="a"?"ladder start":"ladder finish"):(e==="a"?"snake head":"snake tail")}
+function startPU(k){
+  if(!S.on||S.rob[S.cur]||S.busy||S.over||S.rolled||S.used||!S.pu[S.cur][k])return;
+  S.mode={k,stage:"pick"};
+  msg(k==="S"?"Super strength: tap a ladder start or finish to move.":"Harry: tap a snake head or tail to move.");render()
+}
+$("pS").onclick=()=>startPU("S");$("pH").onclick=()=>startPU("H");
+$("cx").onclick=()=>{S.mode=null;msg(NM[S.cur]+", roll the die.");render()};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function roll(){
+  if(S.busy||S.over||S.mode)return;
+  S.busy=true;S.rolled=true;render();
+  const f=["⚀","⚁","⚂","⚃","⚄","⚅"];let d;
+  for(let i=0;i<8;i++){d=ri(1,6);$("die").textContent=f[d-1];await sleep(70)}
+  const p=S.cur,t=S.pos[p]+d;let again=false;
+  if(t>100){msg(NM[p]+" rolled "+d+" and needs an exact roll.");await sleep(600)}
+  else{
+    for(let q=S.pos[p]+1;q<=t;q++){S.pos[p]=q;render();await sleep(180)}
+    if(t===100){S.over=true;S.busy=false;msg("🎉 "+NM[p]+" wins!");render();return}
+    again=await settle(p,t)
+  }
+  if(again){S.rolled=false;S.busy=false;msg(NM[p]+" rolls again! 🎲");render();kick();return}
+  await nextTurn()
+}
+async function jump(p,to,text){msg(text);await sleep(450);S.pos[p]=to;render();await sleep(350)}
+async function ladSnk(p,t){
+  const l=S.L.find(x=>x.a===t),k=S.K.find(x=>x.a===t);
+  if(l){await jump(p,l.b,NM[p]+" climbs a ladder!");return true}
+  if(k&&S.chute[p]){S.chute[p]=false;msg(NM[p]+" opens a parachute and floats past the snake! 🪂");render();await sleep(800);return true}
+  if(k){await jump(p,k.b,NM[p]+" slides down a snake!");return true}
+  return false
+}
+async function settle(p,t){
+  if(await ladSnk(p,t))return false;
+  const x=S.X.find(y=>y.s===t);
+  if(!x){await sleep(250);return false}
+  if(x.t==="re")return true;
+  if(x.t==="skip"){S.skip[p]=true;msg(NM[p]+" will miss the next turn ⏭");await sleep(800);return false}
+  if(x.t==="home"){await jump(p,1,NM[p]+" goes back to square 1 ⏮");return false}
+  if(x.t==="swap"){
+    const o=[...Array(S.n).keys()].filter(i=>i!==p),q=o[ri(0,o.length-1)],a=S.pos[p];
+    S.pos[p]=S.pos[q];S.pos[q]=a;msg(NM[p]+" swaps places with "+NM[q]+" 🔀");render();await sleep(900);return false}
+  const to=x.t==="fw"?t+x.n:t-x.n;
+  await jump(p,to,NM[p]+(x.t==="fw"?" jumps forward ":" slides back ")+x.n);
+  await ladSnk(p,to);
+  return false
+}
+async function nextTurn(){
+  S.cur=(S.cur+1)%S.n;S.rolled=false;S.used=false;
+  for(let i=0;i<S.n&&S.skip[S.cur];i++){S.skip[S.cur]=false;msg(NM[S.cur]+" misses this turn ⏭");render();await sleep(900);S.cur=(S.cur+1)%S.n}
+  S.busy=false;msg(NM[S.cur]+", roll the die or use a power-up.");render();kick()
+}
+function expTurns(){
+  const ld=new Int16Array(107);
+  for(let q=1;q<=100;q++){
+    let s=q;const l=S.L.find(y=>y.a===q),k=S.K.find(y=>y.a===q);
+    if(l)s=l.b;else if(k)s=k.b;else{
+      const x=S.X.find(y=>y.s===q);
+      if(x){if(x.t==="fw")s=q+x.n;else if(x.t==="bk")s=q-x.n;else if(x.t==="home")s=1;
+        const l2=S.L.find(y=>y.a===s),k2=S.K.find(y=>y.a===s);if(l2)s=l2.b;else if(k2)s=k2.b}}
+    ld[q]=s}
+  const E=new Float64Array(101);
+  for(let it=0;it<40;it++)for(let p=99;p>=1;p--){let t=0;for(let d=1;d<=6;d++){const q=p+d;t+=q>100?E[p]:E[ld[q]]}E[p]=1+t/6}
+  return E}
+function robotPU(){
+  const c=S.cur,lv=S.lvl;if(!S.on||lv==="easy"||S.rolled||S.used)return;
+  if(robotExtra(c,lv))return;
+  const opp=S.pos.map((p,i)=>i).filter(i=>i!==c&&S.pos[i]<100);if(!opp.length)return;
+  const tempo=E=>opp.reduce((a,i)=>a+E[S.pos[i]],0)/opp.length-E[S.pos[c]];
+  const base=tempo(expTurns());let acts=[];
+  for(const k of["S","H"])if(S.pu[c][k])items(k).forEach((it,i)=>["a","b"].forEach(e=>{for(let sq=2;sq<=99;sq++)if(validDest(k,i,e,sq))acts.push({k,i,e,sq})}));
+  if(lv==="mid")acts=acts.sort(()=>Math.random()-.5).slice(0,25);
+  let best=null,bg=-1e9;
+  for(const a of acts){const it=items(a.k)[a.i],old=it[a.e];it[a.e]=a.sq;const g=tempo(expTurns())-base;it[a.e]=old;if(g>bg){bg=g;best=a}}
+  if(!best||bg<(lv==="imp"?.4:lv==="hard"?1.5:2.5))return;
+  items(best.k)[best.i][best.e]=best.sq;S.pu[c][best.k]=0;S.used=true;
+  msg(NM[c]+" used "+(best.k==="S"?"💪 Super strength":"🧙 Harry")+" and moved a "+endName(best.k,best.e)+".")}
+function kick(){
+  if(S.over||!S.rob[S.cur]||S.busy)return;
+  const s=S;
+  setTimeout(async()=>{
+    if(S!==s||s.over||!s.rob[s.cur]||s.busy)return;
+    robotPU();render();await sleep(450);if(S!==s)return;roll()},700)}
+function canPU(k){return S.on&&!S.rob[S.cur]&&!S.busy&&!S.over&&!S.rolled&&!S.used&&!S.mode&&S.pu[S.cur][k]}
+function freeze(t){
+  if(t===S.cur||S.pos[t]>=100)return;
+  S.skip[t]=true;S.pu[S.cur].Z=0;S.used=true;S.mode=null;
+  msg(NM[S.cur]+" froze "+NM[t]+"! ❄️ They miss their next turn.");render()}
+$("pP").onclick=()=>{
+  if(!canPU("P")||S.chute[S.cur])return;
+  S.chute[S.cur]=true;S.pu[S.cur].P=0;S.used=true;
+  msg(NM[S.cur]+" packed a parachute 🪂: it saves them from the next snake.");render()};
+$("pZ").onclick=()=>{
+  if(!canPU("Z")||S.n<2)return;
+  const t=S.pos.map((p,i)=>i).filter(i=>i!==S.cur&&S.pos[i]<100);
+  if(!t.length)return;
+  if(t.length===1)freeze(t[0]);
+  else{S.mode={k:"Z",stage:"target"};msg("Freeze: tap the player you want to freeze.");render()}};
+$("pls").onclick=ev=>{
+  const r=ev.target.closest(".pl");
+  if(!r||!S.mode||S.mode.k!=="Z"||S.rob[S.cur])return;
+  freeze(+r.dataset.p)};
+function robotExtra(c,lv){
+  const me=S.pos[c];
+  if(S.pu[c].P&&!S.chute[c]){
+    const risk=S.K.filter(k=>k.a>me&&k.a<=me+6).reduce((a,k)=>a+(k.a-k.b),0)/6;
+    if(risk>=(lv==="imp"?4:lv==="hard"?2:.5)&&(lv!=="mid"||Math.random()<.4)){
+      S.chute[c]=true;S.pu[c].P=0;S.used=true;msg(NM[c]+" packed a parachute 🪂.");return true}}
+  if(S.pu[c].Z){
+    const opp=S.pos.map((p,i)=>i).filter(i=>i!==c&&S.pos[i]<100);
+    if(opp.length){
+      const t=opp.reduce((a,i)=>S.pos[i]>S.pos[a]?i:a,opp[0]),lead=S.pos[t]-me;
+      const go=lv==="imp"?lead>=6||S.pos[t]>=88:lv==="hard"?lead>=14||S.pos[t]>=90:S.pos[t]>=88&&Math.random()<.4;
+      if(go&&!S.skip[t]){S.skip[t]=true;S.pu[c].Z=0;S.used=true;msg(NM[c]+" froze "+NM[t]+"! ❄️");return true}}}
+  return false}
+$("roll").onclick=()=>{if(!S.rob[S.cur])roll()};$("new").onclick=newGame;
+function lad(a,b){
+  const[x1,y1]=xy(a),[x2,y2]=xy(b),dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),ux=dx/l,uy=dy/l,px=-uy*1.4,py=ux*1.4,sx=x1+ux*2.5,sy=y1+uy*2.5,ex=x2-ux*2.5,ey=y2-uy*2.5,n=Math.max(2,Math.round((l-5)/3.4));
+  let s=`<g stroke-linecap="round"><line x1="${sx+px}" y1="${sy+py}" x2="${ex+px}" y2="${ey+py}" stroke="#6b3f14" stroke-width="1"/><line x1="${sx-px}" y1="${sy-py}" x2="${ex-px}" y2="${ey-py}" stroke="#6b3f14" stroke-width="1"/>`;
+  for(let i=0;i<=n;i++){const t=i/n,cx=sx+(ex-sx)*t,cy=sy+(ey-sy)*t;s+=`<line x1="${cx+px}" y1="${cy+py}" x2="${cx-px}" y2="${cy-py}" stroke="#c28a4e" stroke-width=".7"/>`}
+  return s+"</g>"
+}
+const SC=["#e5484d","#f08c00","#7048e8","#12a57f","#d6336c","#1c7ed6","#74b816"];
+function snk(a,b,ci){
+  const[x1,y1]=xy(a),[x2,y2]=xy(b),dx=x2-x1,dy=y2-y1,l=Math.hypot(dx,dy),nx=-dy/l,ny=dx/l,N=40,cyc=Math.max(1.5,l/15),P=[];
+  for(let i=0;i<=N;i++){const t=i/N,w=Math.sin(t*Math.PI*2*cyc)*2.3*Math.sin(Math.PI*t);P.push([x1+dx*t+nx*w,y1+dy*t+ny*w])}
+  const Lf=[],Rt=[];
+  for(let i=0;i<=N;i++){const A=P[Math.max(0,i-1)],B=P[Math.min(N,i+1)],tx=B[0]-A[0],ty=B[1]-A[1],m=Math.hypot(tx,ty)||1,hw=1.6*(1-.72*i/N);Lf.push([P[i][0]-ty/m*hw,P[i][1]+tx/m*hw]);Rt.push([P[i][0]+ty/m*hw,P[i][1]-tx/m*hw])}
+  const poly=Lf.concat(Rt.reverse()).map(q=>q[0].toFixed(2)+","+q[1].toFixed(2)).join(" "),c=SC[ci%SC.length];
+  let s=`<polygon points="${poly}" fill="${c}" stroke="#0004" stroke-width=".25" stroke-linejoin="round"/>`;
+  for(let i=3;i<N-2;i+=4)s+=`<circle cx="${P[i][0].toFixed(2)}" cy="${P[i][1].toFixed(2)}" r=".55" fill="#fff" opacity=".4"/>`;
+  const ex=nx*.75,ey=ny*.75,hx=P[0][0],hy=P[0][1];
+  return s+`<circle cx="${hx}" cy="${hy}" r="1.9" fill="${c}" stroke="#0004" stroke-width=".25"/><circle cx="${hx+ex}" cy="${hy+ey}" r=".55" fill="#fff"/><circle cx="${hx-ex}" cy="${hy-ey}" r=".55" fill="#fff"/><circle cx="${hx+ex}" cy="${hy+ey}" r=".25" fill="#111"/><circle cx="${hx-ex}" cy="${hy-ey}" r=".25" fill="#111"/>`
+}
+const cells=[];
+(function build(){
+  const g=$("g");
+  for(let y=0;y<10;y++)for(let x=0;x<10;x++){
+    const r=9-y,n=r*10+(r%2?9-x:x)+1,c=document.createElement("div");
+    c.className="c"+((x+y)%2?" alt":"");c.innerHTML=(n===1?"▶ ":n===100?"🏁 ":"")+n+'<b class="sp"></b><div class="tk"></div>';
+    c.onclick=()=>cellClick(n);g.appendChild(c);cells[n]=c}
+})();
+const LB={re:"🎲",home:"⏮",skip:"⏭",swap:"🔀"};
+function render(){
+  let sv="";S.L.forEach(x=>sv+=lad(x.a,x.b));S.K.forEach((x,i)=>sv+=snk(x.a,x.b,i));$("sv").innerHTML=sv;
+  const m=S.mode;
+  for(let n=1;n<=100;n++){
+    const c=cells[n];let cls="c"+(((n-1)%10+Math.floor((n-1)/10)%2*0)||0,"");
+    c.classList.remove("ls","sh","pk","ok");
+    const xs=S.X.find(y=>y.s===n);c.classList.toggle("sx",!!xs);c.querySelector(".sp").textContent=xs?(xs.t==="fw"?"+"+xs.n:xs.t==="bk"?"−"+xs.n:LB[xs.t]):"";
+    if(S.L.some(x=>x.a===n))c.classList.add("ls");
+    if(S.K.some(x=>x.a===n))c.classList.add("sh");
+    if(m&&m.k!=="Z"){
+      if(m.stage==="pick"&&items(m.k).some(x=>x.a===n||x.b===n))c.classList.add("pk");
+      if(m.stage==="dest"){if(items(m.k)[m.i][m.e]===n)c.classList.add("pk");else if(validDest(m.k,m.i,m.e,n))c.classList.add("ok")}
+    }
+    c.querySelector(".tk").innerHTML=S.pos.map((p,i)=>p===n?`<i style="background:${COL[i]}">${i+1}</i>`:"").join("")
+  }
+  $("pls").innerHTML=S.pos.map((p,i)=>`<div class="pl${i===S.cur&&!S.over?" on":""}" data-p="${i}"><i style="background:${COL[i]}"></i>${NM[i]}${S.rob[i]?" (Robot)":""}<span>square ${p}${S.on&&!S.rob[i]?" "+(S.pu[i].S?"💪":"·")+(S.pu[i].H?"🧙":"·")+(S.pu[i].P?"🪂":"·")+(S.pu[i].Z?"❄️":"·"):""}${S.chute[i]?" 🪂on":""}${S.skip[i]?" ❄️":""}</span></div>`).join("");
+  const can=!S.busy&&!S.over&&!S.rolled&&!S.used&&!S.mode&&!S.rob[S.cur],pu=S.pu[S.cur];
+  $("roll").disabled=S.busy||S.over||!!S.mode||S.rob[S.cur];
+  const sh=S.on?"":"none";["pS","pH","pP","pZ"].forEach(id=>$(id).style.display=sh);
+  $("pS").disabled=!can||!pu.S;$("pH").disabled=!can||!pu.H;$("pP").disabled=!can||!pu.P||S.chute[S.cur];$("pZ").disabled=!can||!pu.Z||S.n<2;
+  $("cx").style.display=m?"":"none";
+  $("ph").textContent=m?(m.k==="Z"?"Tap the player you want to freeze.":"Yellow-outlined squares are the ends you can move."):""
+}
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+/* ===== record, save, load and replay ===== */
+(function(){
+const GAME="snake-ladder",SKIP=[];
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const ser=o=>JSON.stringify(o,(k,v)=>{if(SKIP.includes(k))return undefined;if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const exGet=()=>(null);
+const exSet=e=>{if(!e)return;};
+const post=()=>{};
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0,ls:"",pend:0};
+window.__REC=REC;
+const rinfo=t=>{$("rinfo").textContent=t},stat=()=>$("status").textContent;
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function settings(){const o={};document.querySelectorAll("select,input[type=checkbox]").forEach(el=>{if(el.id&&el.id!=="rspd")o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function recStart(){REC.cur={game:GAME,version:1,startedAt:new Date().toISOString(),settings:settings(),moves:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();REC.ls="";if(REC.pend){clearTimeout(REC.pend);REC.pend=0}updBtns()}
+function recFinish(result){const c=REC.cur;if(!c||c.result)return;c.result=result;c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();rinfo(`Game recorded (${c.moves.length} steps). Save it as JSON or press Instant replay.`)}
+function recTick(){
+  if(REC.replaying||!REC.cur||REC.cur.result||typeof S==="undefined"||!S)return;
+  const ex=exGet(),key=ser(S)+JSON.stringify(ex)+stat();
+  if(key===REC.ls)return;
+  const now=performance.now(),c=REC.cur;
+  if(!S.over&&c.moves.length&&now-REC.tl<300){if(!REC.pend)REC.pend=setTimeout(()=>{REC.pend=0;recTick()},320);return}
+  if(!S.over&&c.moves.length>=1500)return;
+  c.moves.push({n:c.moves.length+1,timeMs:Math.round(now-REC.t0),thinkMs:Math.round(now-REC.tl),status:stat(),ex,snap:JSON.parse(ser(S))});
+  REC.tl=now;REC.ls=key;
+  if(S.over)recFinish({text:stat()})}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`${GAME}-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your game as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(!d||d.game!==GAME||!Array.isArray(d.moves)||!d.moves.length||!d.settings){rinfo(d&&d.game&&d.game!==GAME?`That file is for another game (${d.game}).`:"That file is not a saved game for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.moves.length}-step game${d.result?" ("+d.result.text+")":""}. Press Replay loaded game.`);return true}
+function restore(m){
+  if(m.ex)exSet(m.ex);
+  S=deser(JSON.stringify(m.snap));post();
+  $("status").textContent=m.status||"";render()}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New game to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.moves||!r.moves.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result){REC.cur=null}
+  updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.moves.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();return}
+    const m=r.moves[i],wait=i===0?150:sp===0?150:Math.max(300,Math.min(8000,m.thinkMs||600))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;restore(m);i++;rinfo(`Replay: step ${i} of ${r.moves.length}`);next()},wait))};
+  rinfo(`Replay: ${r.moves.length} steps`);
+  next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved game (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;
+$("rrep").onclick=()=>playRecord(REC.loaded);
+$("rinst").onclick=()=>playRecord(REC.last);
+$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+const _render=render;
+render=function(){_render.apply(this,arguments);recTick()};
+const _ng=newGame;
+newGame=function(){
+  const prev=S,pc=REC.cur;
+  stopReplay(true);recStart();
+  _ng.apply(this,arguments);
+  if(S===prev)REC.cur=pc};
+$("new").onclick=()=>newGame();
+rinfo("Finish a game to save it as JSON, or load a saved game to replay it.");
+})();
+newGame();
+</script></body></html>

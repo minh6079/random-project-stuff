@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hollow Ark</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--ok:#2a9d5c;--fl:#e6edf3;--fd:#c8d3de;--wl:#3b4857;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--fl:#243341;--fd:#1a2733;--wl:#0a1016;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--fl:#243341;--fd:#1a2733;--wl:#0a1016;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select,input[type=text]{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button{cursor:pointer}button.pri{background:var(--acc);border-color:var(--acc);color:#fff}button:disabled{opacity:.4;cursor:not-allowed}
+input[type=text]{width:130px}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+#hud{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font-size:.88rem;margin:10px 0}
+.bar2{height:12px;background:var(--bd);border-radius:6px;overflow:hidden;margin:4px 0;position:relative}.bar2 i{display:block;height:100%;background:#2a9d5c}.bar2 b{position:absolute;left:0;top:0;height:100%;background:#4aa8ff;opacity:.85}
+#g{display:grid;grid-template-columns:repeat(15,1fr);max-width:600px;margin:10px auto;border:3px solid var(--bd);border-radius:10px;overflow:hidden;user-select:none;background:#000}
+.c{aspect-ratio:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(.9rem,4vw,1.5rem);background:var(--fl)}
+.c.u{background:#05080b}.c.w{background:var(--wl)}.c.d{background:var(--fd)}.c.d .e,.c.d .i{opacity:.55}
+.c.st{background:#c9a227}.c.tg{box-shadow:inset 0 0 0 3px #ffd166;cursor:pointer}.c.rg{box-shadow:inset 0 0 0 3px #e5484d}
+.pl{position:absolute;inset:8%;border-radius:50%;background:var(--acc);border:2px solid #fff;display:flex;align-items:center;justify-content:center;font-size:.8em}
+.eb{position:absolute;left:12%;right:12%;bottom:2px;height:4px;background:#0006;border-radius:2px}.eb i{display:block;height:100%;background:#e5484d;border-radius:2px}
+.sn{position:absolute;right:1px;top:0;font-size:.5em}
+#sk,#inv{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+#log{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:.85rem;min-height:90px}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}.md[hidden]{display:none}
+.mb{background:var(--card);color:var(--tx);border-radius:12px;max-width:760px;width:100%;padding:14px 16px;border:1px solid var(--bd)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:1.1rem;position:sticky;top:0;background:var(--card);padding:4px 0}
+.mb h3{margin:14px 0 6px;font-size:1rem}.mb ul{margin:0;padding-left:20px;font-size:.88rem}.mb li{margin:3px 0}
+.tw2{overflow-x:auto}.mb table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:480px}.mb th,.mb td{border-bottom:1px solid var(--bd);padding:6px;text-align:left;vertical-align:top}.mb th{color:var(--mut);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Hollow Ark</h1>
+<div class="hint">Descend twelve floors of a dead starship. Three bosses stand in your way.</div>
+<div class="bar">
+ <label>Class <select id="cls"><option value="k">Knight</option><option value="r">Ranger</option><option value="e">Engineer</option></select></label>
+ <label>Difficulty <input type="range" id="dif" min="1" max="10" value="4" style="vertical-align:middle"> <b id="difv">4</b>/10</label>
+ <input type="text" id="seedin" placeholder="Seed (optional)" aria-label="Seed">
+ <button id="new" class="pri">New run</button>
+ <button id="theme">Theme: Auto</button>
+ <button id="guide">📖 Guide</button>
+</div>
+<div class="bar" id="recbar">
+ <button id="ssave">💾 Save state</button><button id="sload">📂 Load state</button>
+ <button id="rsave" class="pri" style="display:none">Save run (.json)</button>
+ <button id="rload">Load run (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded run</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div id="hud"></div>
+<div id="g"></div>
+<div id="sk"></div>
+<div id="inv"></div>
+<div class="bar" style="justify-content:center"><button id="wait">⏳ Wait (Space)</button><button id="desc">⬇️ Descend (Enter)</button><button id="cx">Cancel</button></div>
+<div id="log"></div>
+<div class="hint" style="margin-top:6px">Tap a square next to you to move or attack. Tap a far square to walk there. Arrow keys or WASD move; Q E Z C move diagonally.</div>
+<div id="gd" class="md" hidden><div class="mb"><div class="mh"><b>Guide: classes, enemies, items and mechanics</b><button id="gx">Close</button></div><div id="gdc"></div></div></div>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const W=28,H=20,VW=15,VH=11;
+let S,RNG=1;
+function seedRng(s){RNG=s>>>0}
+function rnd(){RNG=RNG+0x6D2B79F5|0;let t=Math.imul(RNG^RNG>>>15,1|RNG);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}
+const ri=n=>Math.floor(rnd()*n);
+const CLS={
+ k:{n:"Knight",e:"🛡️",hp:34,atk:4,def:2,r:1,sk:[["⚔️","Shield Bash",4,"Hit an adjacent enemy for ATK+3 and stun it for 2 turns."],["🧱","Fortify",6,"Gain a 6-point shield (max 12)."]]},
+ r:{n:"Ranger",e:"🏹",hp:26,atk:3,def:1,r:5,sk:[["🎯","Multishot",4,"Shoot up to 3 visible enemies within 5 squares."],["💨","Dash",5,"Leap up to 3 squares in a straight line."]]},
+ e:{n:"Engineer",e:"🔧",hp:28,atk:3,def:1,r:3,sk:[["🔩","Turret",6,"Place a turret next to you for 10 turns (3 damage per turn, range 4)."],["⚡","Shock Pulse",5,"All adjacent enemies take 4 damage and are stunned for 1 turn."]]}};
+const ET={
+ 1:{n:"Skitter",e:"🐜",hp:4,atk:2,mv:2,r:1,d:0},
+ 2:{n:"Guard",e:"🤖",hp:9,atk:3,mv:1,r:1,d:0},
+ 3:{n:"Gunner",e:"🔫",hp:7,atk:3,mv:1,r:4,d:0},
+ 4:{n:"Brute",e:"🦍",hp:18,atk:5,mv:1,r:1,d:1},
+ 5:{n:"Sentry",e:"📡",hp:6,atk:3,mv:0,r:6,d:0},
+ 6:{n:"Warden",e:"👾",hp:40,atk:4,mv:1,r:1,d:2,boss:1,sp:5},
+ 7:{n:"Hive Queen",e:"🐝",hp:60,atk:5,mv:1,r:1,d:2,boss:1,sp:4},
+ 8:{n:"Core AI",e:"🧠",hp:90,atk:6,mv:1,r:5,d:3,boss:1,sp:6}};
+const IT={medkit:["💊","Medkit"],cell:["🔋","Energy cell"],grenade:["💣","Grenade"],scanner:["📡","Scanner"],armor:["🛡️","Armor plate"],weapon:["🔧","Weapon upgrade"]};
+const LEG={easy:2,normal:4,hard:7,imp:10};
+const diffLevel=x=>typeof x==="number"?Math.max(1,Math.min(10,Math.round(x))):(LEG[x]||(/^\d+$/.test(String(x))?Math.max(1,Math.min(10,+x)):4));
+const dmOf=L=>({hp:.7+.1*(L-1),atk:Math.min(2,Math.max(0,Math.floor((L-3)/2))),loot:1.4-.1*(L-1)});
+const msg=t=>$("status").textContent=t;
+const L=t=>{S.log.push(t);if(S.log.length>8)S.log.shift()};
+const wall=(x,y)=>x<0||y<0||x>=W||y>=H||S.T[y*W+x]===0;
+function nbrs(x,y){const o=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=x+dx,ny=y+dy;if(wall(nx,ny))continue;if(dx&&dy&&(wall(x+dx,y)||wall(x,y+dy)))continue;o.push([nx,ny])}return o}
+const enemyAt=(x,y)=>S.ens.find(e=>e.hp>0&&e.x===x&&e.y===y);
+const turretAt=(x,y)=>S.tu.find(t=>t.x===x&&t.y===y);
+const occ=(x,y)=>enemyAt(x,y)||turretAt(x,y)||(S.px===x&&S.py===y);
+function los(x0,y0,x1,y1){
+  let dx=Math.abs(x1-x0),dy=Math.abs(y1-y0),sx=x0<x1?1:-1,sy=y0<y1?1:-1,e=dx-dy,x=x0,y=y0;
+  while(!(x===x1&&y===y1)){const e2=2*e;if(e2>-dy){e-=dy;x+=sx}if(e2<dx){e+=dx;y+=sy}if(!(x===x1&&y===y1)&&wall(x,y))return false}
+  return true}
+function fov(){
+  const v=new Uint8Array(W*H),R=7;
+  for(let y=S.py-R;y<=S.py+R;y++)for(let x=S.px-R;x<=S.px+R;x++){
+    if(x<0||y<0||x>=W||y>=H||(x-S.px)**2+(y-S.py)**2>R*R+1)continue;
+    if(los(S.px,S.py,x,y)){v[y*W+x]=1;S.seen[y*W+x]=1}}
+  S.vis=v}
+function distMap(){
+  const d=new Int16Array(W*H).fill(-1),q=[S.py*W+S.px];d[q[0]]=0;
+  for(let h=0;h<q.length;h++){const c=q[h],x=c%W,y=c/W|0;for(const[nx,ny]of nbrs(x,y)){const n=ny*W+nx;if(d[n]<0){d[n]=d[c]+1;q.push(n)}}}
+  return d}
+function gen(){
+  let rooms,T;
+  do{T=new Uint8Array(W*H);rooms=[];
+    for(let t=0;t<120&&rooms.length<9;t++){
+      const w=4+ri(6),h=3+ri(4),x=1+ri(W-w-2),y=1+ri(H-h-2);
+      if(rooms.some(r=>x<r.x+r.w+1&&x+w+1>r.x&&y<r.y+r.h+1&&y+h+1>r.y))continue;
+      rooms.push({x,y,w,h});for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)T[j*W+i]=1}
+  }while(rooms.length<4);
+  for(let i=1;i<rooms.length;i++){
+    const a=rooms[i-1],b=rooms[i];let x=a.x+(a.w>>1),y=a.y+(a.h>>1);const bx=b.x+(b.w>>1),by=b.y+(b.h>>1);
+    while(x!==bx){T[y*W+x]=1;x+=x<bx?1:-1}while(y!==by){T[y*W+x]=1;y+=y<by?1:-1}T[y*W+x]=1}
+  return{T,rooms}}
+function mkEnemy(t,x,y){
+  const b=ET[t],dm=dmOf(S.diff),hp=Math.round(b.hp*(1+.1*(S.f-1))*dm.hp);
+  return{t,x,y,hp,mhp:hp,atk:b.atk+Math.floor((S.f-1)/4)+dm.atk,stun:0,cnt:0}}
+function spot(r){for(let k=0;k<30;k++){const x=r.x+ri(r.w),y=r.y+ri(r.h);if(!occ(x,y)&&!S.items.some(i=>i.x===x&&i.y===y)&&S.T[y*W+x]===1)return[x,y]}return null}
+function floor(){
+  const g=gen(),f=S.f,dm=dmOf(S.diff);
+  S.T=g.T;S.seen=new Uint8Array(W*H);S.ens=[];S.items=[];S.tu=[];
+  const r0=g.rooms[0],last=g.rooms[g.rooms.length-1];
+  S.px=r0.x+(r0.w>>1);S.py=r0.y+(r0.h>>1);
+  const cx=last.x+(last.w>>1),cy=last.y+(last.h>>1);
+  S.boss=f%4===0;S.bossDead=!S.boss;S.stairs=cy*W+cx;
+  if(S.boss)S.ens.push(mkEnemy(f===4?6:f===8?7:8,cx,cy));else S.T[S.stairs]=2;
+  const pool=[1,2];if(f>=2)pool.push(3);if(f>=4)pool.push(5);if(f>=5)pool.push(4);if(f>=7)pool.push(3,4,1);
+  for(let i=1;i<g.rooms.length;i++){
+    const r=g.rooms[i],n=1+ri(2)+(f>6?1:0);
+    for(let k=0;k<n;k++){const p=spot(r);if(p&&!(S.boss&&i===g.rooms.length-1&&Math.abs(p[0]-cx)+Math.abs(p[1]-cy)<2))S.ens.push(mkEnemy(pool[ri(pool.length)],p[0],p[1]))}}
+  const n=Math.round((3+ri(3))*dm.loot),types=["medkit","medkit","medkit","grenade","cell","scanner","armor","weapon"];
+  for(let k=0;k<n;k++){const r=g.rooms[1+ri(g.rooms.length-1)],p=spot(r);if(p)S.items.push({x:p[0],y:p[1],t:types[ri(types.length)]})}
+  if(f===1){const p=spot(g.rooms[1]);if(p)S.items.push({x:p[0],y:p[1],t:"medkit"})}
+  fov()}
+function startRun(seedv,cls,diff){
+  diff=diffLevel(diff);
+  seedRng(seedv);const C=CLS[cls];
+  S={seed:seedv,cls,diff,f:1,turn:0,hp:C.hp,mhp:C.hp,atk:C.atk,def:C.def,lvl:1,xp:0,shield:0,cd:[0,0],inv:[],ens:[],items:[],tu:[],kills:0,over:false,won:false,log:[],tm:null,auto:false};
+  floor();L("You step aboard the Hollow Ark. Floor 1.")}
+/* combat */
+function gainXp(n){
+  S.xp+=n;
+  for(;;){const need=8+6*S.lvl;if(S.xp<need)break;S.xp-=need;S.lvl++;S.mhp+=4;S.hp=Math.min(S.mhp,S.hp+6);if(S.lvl%2===0)S.atk++;L(`⭐ Level ${S.lvl}! Max HP up${S.lvl%2===0?", attack up":""}.`)}}
+function kill(e){
+  e.hp=0;S.kills++;const b=ET[e.t];L(`${b.e} ${b.n} destroyed.`);
+  gainXp(Math.max(2,Math.round(b.hp/2))+(b.boss?20:0));
+  if(!b.boss&&rnd()<.18)S.items.push({x:e.x,y:e.y,t:"medkit"});
+  if(b.boss){
+    S.bossDead=true;
+    if(S.f>=12){S.over=true;S.won=true;L("🏆 The Core AI falls. The Ark is yours!");return}
+    S.T[S.stairs]=2;L("The way down opens.")}}
+function hurtE(e,d){e.hp-=d;if(e.hp<=0)kill(e)}
+function hurtP(d){
+  if(S.shield>0){const a=Math.min(S.shield,d);S.shield-=a;d-=a}
+  S.hp-=d}
+function strike(e,mul){const d=Math.max(1,S.atk-ET[e.t].d)*(mul||1);hurtE(e,d);return d}
+function visE(){return S.ens.filter(e=>e.hp>0&&S.vis[e.y*W+e.x])}
+function summon(e){
+  const b=ET[e.t];if(S.ens.filter(x=>x.hp>0).length>14)return;
+  const types=e.t===8?[3,2]:[1,1];let c=0;
+  for(const[nx,ny]of nbrs(e.x,e.y)){if(c>=types.length)break;if(occ(nx,ny))continue;S.ens.push(mkEnemy(types[c++],nx,ny))}
+  if(c)L(`${b.e} ${b.n} calls reinforcements!`)}
+function enemyTurn(){
+  const d=distMap();
+  for(const e of S.ens){
+    if(e.hp<=0||S.over)continue;
+    if(e.stun>0){e.stun--;continue}
+    const b=ET[e.t];
+    if(b.boss){e.cnt++;if(e.cnt%b.sp===0)summon(e)}
+    let pd=d[e.y*W+e.x];
+    if(pd<0||(pd>10&&!b.boss))continue;
+    const cheb=Math.max(Math.abs(e.x-S.px),Math.abs(e.y-S.py));
+    const shoot=()=>{const dm=Math.max(1,e.atk-S.def);hurtP(dm);L(`${b.e} ${b.n} shoots you for ${dm}.`)};
+    if(b.r>1&&cheb<=b.r&&los(e.x,e.y,S.px,S.py)){shoot();continue}
+    if(b.r===1&&pd===1){const dm=Math.max(1,e.atk-S.def);hurtP(dm);L(`${b.e} ${b.n} hits you for ${dm}.`);continue}
+    for(let m=0;m<b.mv;m++){
+      if(pd<=1&&b.r===1)break;
+      let best=null,bd=pd;
+      for(const[nx,ny]of nbrs(e.x,e.y)){const n=ny*W+nx;if(d[n]>=0&&d[n]<bd&&!occ(nx,ny)){bd=d[n];best=[nx,ny]}}
+      if(!best)break;e.x=best[0];e.y=best[1];pd=bd}
+    if(b.r===1&&pd===1&&b.mv>1){const dm=Math.max(1,e.atk-S.def);hurtP(dm);L(`${b.e} ${b.n} hits you for ${dm}.`)}}}
+function endTurn(){
+  S.turn++;
+  for(let i=0;i<2;i++)if(S.cd[i]>0)S.cd[i]--;
+  if(S.turn%10===0&&S.hp<S.mhp)S.hp++;
+  for(const t of S.tu){
+    let tg=null,bd=99;
+    for(const e of S.ens)if(e.hp>0){const c=Math.max(Math.abs(e.x-t.x),Math.abs(e.y-t.y));if(c<=4&&c<bd&&los(t.x,t.y,e.x,e.y)){bd=c;tg=e}}
+    if(tg){L(`🔩 Turret hits ${ET[tg.t].n}.`);hurtE(tg,3)}
+    t.t--}
+  S.tu=S.tu.filter(t=>t.t>0);
+  if(!S.over)enemyTurn();
+  S.ens=S.ens.filter(e=>e.hp>0);
+  if(S.hp<=0&&!S.over){S.over=true;L("💀 You have fallen.")}
+  fov()}
+function pickup(){
+  for(const it of S.items.slice()){
+    if(it.x!==S.px||it.y!==S.py)continue;
+    if(it.t==="armor"){S.def++;L("🛡️ Armor plate: DEF +1.")}
+    else if(it.t==="weapon"){S.atk++;L("🔧 Weapon upgrade: ATK +1.")}
+    else if(S.inv.length<6){S.inv.push(it.t);L(`${IT[it.t][0]} Picked up ${IT[it.t][1]}.`)}
+    else{L("Your pack is full.");continue}
+    S.items.splice(S.items.indexOf(it),1)}}
+/* actions: return false if invalid (no turn used) */
+function perform(a){
+  if(S.over)return false;
+  const C=CLS[S.cls];
+  if(a.k==="w"){L("You wait.");return true}
+  if(a.k==="m"){
+    const nx=S.px+a.dx,ny=S.py+a.dy;
+    if(Math.max(Math.abs(a.dx),Math.abs(a.dy))!==1||wall(nx,ny))return false;
+    if(a.dx&&a.dy&&(wall(S.px+a.dx,S.py)||wall(S.px,S.py+a.dy)))return false;
+    const e=enemyAt(nx,ny);
+    if(e){const d=strike(e);if(e.hp>0)L(`You hit ${ET[e.t].n} for ${d}.`);return true}
+    if(turretAt(nx,ny))return false;
+    S.px=nx;S.py=ny;pickup();
+    if(S.T[ny*W+nx]===2)L("Stairs down here. Press Descend.");
+    return true}
+  if(a.k==="f"){
+    const e=enemyAt(a.x,a.y),c=Math.max(Math.abs(a.x-S.px),Math.abs(a.y-S.py));
+    if(C.r<2||!e||c>C.r||c<2||!S.vis[a.y*W+a.x]||!los(S.px,S.py,a.x,a.y))return false;
+    const d=strike(e);if(e.hp>0)L(`You shoot ${ET[e.t].n} for ${d}.`);return true}
+  if(a.k==="d"){
+    if(S.T[S.py*W+S.px]!==2)return false;
+    S.f++;S.hp=Math.min(S.mhp,S.hp+6);S.shield=0;floor();L(`⬇️ Floor ${S.f}.`+(S.boss?" A powerful signal pulses ahead...":""));return"descend"}
+  if(a.k==="s"){
+    const i=a.i;if(S.cd[i]>0)return false;
+    if(S.cls==="k"&&i===0){const e=enemyAt(a.x,a.y);if(!e||Math.max(Math.abs(a.x-S.px),Math.abs(a.y-S.py))!==1)return false;hurtE(e,Math.max(1,S.atk+3-ET[e.t].d));if(e.hp>0){e.stun=2;L(`⚔️ Shield Bash stuns ${ET[e.t].n}.`)}}
+    else if(S.cls==="k"){S.shield=Math.min(12,S.shield+6);L("🧱 Fortify: shield up.")}
+    else if(S.cls==="r"&&i===0){
+      const t=visE().filter(e=>{const c=Math.max(Math.abs(e.x-S.px),Math.abs(e.y-S.py));return c<=5&&los(S.px,S.py,e.x,e.y)}).sort((p,q)=>Math.max(Math.abs(p.x-S.px),Math.abs(p.y-S.py))-Math.max(Math.abs(q.x-S.px),Math.abs(q.y-S.py))).slice(0,3);
+      if(!t.length)return false;t.forEach(e=>hurtE(e,Math.max(1,S.atk-ET[e.t].d)));L(`🎯 Multishot hits ${t.length} target${t.length>1?"s":""}.`)}
+    else if(S.cls==="r"){
+      const dx=Math.sign(a.x-S.px),dy=Math.sign(a.y-S.py),n=Math.max(Math.abs(a.x-S.px),Math.abs(a.y-S.py));
+      if(n<1||n>3||(a.x-S.px!==0&&a.y-S.py!==0&&Math.abs(a.x-S.px)!==Math.abs(a.y-S.py)))return false;
+      let x=S.px,y=S.py;for(let k=0;k<n;k++){if(wall(x+dx,y+dy)||occ(x+dx,y+dy))return false;x+=dx;y+=dy}
+      S.px=x;S.py=y;pickup();L("💨 You dash.")}
+    else if(S.cls==="e"&&i===0){
+      if(Math.max(Math.abs(a.x-S.px),Math.abs(a.y-S.py))!==1||wall(a.x,a.y)||occ(a.x,a.y))return false;
+      S.tu.push({x:a.x,y:a.y,t:10});L("🔩 Turret deployed.")}
+    else{
+      const t=S.ens.filter(e=>e.hp>0&&Math.max(Math.abs(e.x-S.px),Math.abs(e.y-S.py))===1);
+      if(!t.length)return false;t.forEach(e=>{hurtE(e,4);if(e.hp>0)e.stun=Math.max(e.stun,1)});L(`⚡ Shock Pulse hits ${t.length}.`)}
+    S.cd[i]=C.sk[i][2];return true}
+  if(a.k==="i"){
+    const t=S.inv[a.i];if(!t)return false;
+    if(t==="medkit"){if(S.hp>=S.mhp)return false;S.hp=Math.min(S.mhp,S.hp+14);L("💊 Medkit: +14 HP.")}
+    else if(t==="cell"){S.cd=[0,0];L("🔋 Energy cell: skills ready.")}
+    else if(t==="scanner"){for(let i=0;i<W*H;i++)if(S.T[i])S.seen[i]=1;for(const it of S.items)S.seen[it.y*W+it.x]=1;L("📡 Scanner maps the deck.")}
+    else if(t==="grenade"){
+      const c=Math.max(Math.abs(a.x-S.px),Math.abs(a.y-S.py));
+      if(c>4||wall(a.x,a.y)||!S.vis[a.y*W+a.x])return false;
+      let n=0;for(const e of S.ens)if(e.hp>0&&Math.max(Math.abs(e.x-a.x),Math.abs(e.y-a.y))<=1){hurtE(e,Math.max(1,6-ET[e.t].d));n++}
+      L(`💣 Grenade hits ${n} enem${n===1?"y":"ies"}.`)}
+    else return false;
+    S.inv.splice(a.i,1);return true}
+  return false}
+/* record, save, load, replay */
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0};
+const rinfo=t=>{$("rinfo").textContent=t};
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function recStart(){REC.cur={game:"hollow-ark",version:1,startedAt:new Date().toISOString(),settings:{cls:S.cls,diff:S.diff,seed:S.seed},actions:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();updBtns()}
+function recAct(a){const c=REC.cur;if(!c||c.result)return;const n=performance.now();c.actions.push(Object.assign({n:c.actions.length+1},a,{timeMs:Math.round(n-REC.t0),thinkMs:Math.round(n-REC.tl)}));REC.tl=n}
+function recFinish(){
+  const c=REC.cur;if(!c||c.result)return;
+  c.result={text:(S.won?"Victory":"Defeat")+` on floor ${S.f}, ${S.kills} kills, ${S.turn} turns.`,won:S.won,floor:S.f,kills:S.kills,turns:S.turn};
+  c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();
+  rinfo("Run recorded: "+c.result.text+" Save it as JSON or press Instant replay.")}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`hollow-ark-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your run as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(d&&d.type==="state")return applyState(d);
+  if(!d||d.game!=="hollow-ark"||!Array.isArray(d.actions)||!d.actions.length||!d.settings||!CLS[d.settings.cls]){rinfo(d&&d.game&&d.game!=="hollow-ark"?`That file is for another game (${d.game}).`:"That file is not a saved run for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.actions.length}-action run${d.result?" ("+d.result.text+")":""}. Press Replay loaded run.`);return true}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New run to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.actions||!r.actions.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result)REC.cur=null;
+  S&&(S.auto=false);
+  startRun(r.settings.seed,r.settings.cls,r.settings.diff);msg("Replay");render();updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.actions.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();render();return}
+    const m=r.actions[i],wait=i===0?150:sp===0?60:Math.max(180,Math.min(2500,m.thinkMs||500))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;apply(m);i++;rinfo(`Replay: action ${i} of ${r.actions.length}`);next()},wait))};
+  rinfo(`Replay: ${r.actions.length} actions`);next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved run (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;$("rrep").onclick=()=>playRecord(REC.loaded);$("rinst").onclick=()=>playRecord(REC.last);$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+/* game flow */
+function apply(a){
+  const r=perform(a);
+  if(!r)return false;
+  if(r!=="descend")endTurn();
+  S.tm=null;
+  const last=S.log[S.log.length-1]||"";
+  msg(S.over?(S.won?"🏆 Victory! You cleared the Hollow Ark.":`💀 Defeated on floor ${S.f}.`):last);
+  render();return true}
+function act(a){
+  if(REC.replaying||S.over)return false;
+  const ok=apply(a);
+  if(ok){recAct(a);if(S.over)recFinish()}
+  return ok}
+function walkTo(gx,gy){
+  const key=(x,y)=>y*W+x,prev=new Map(),q=[[S.px,S.py]];prev.set(key(S.px,S.py),null);
+  for(let h=0;h<q.length;h++){
+    const[x,y]=q[h];if(x===gx&&y===gy)break;
+    for(const[nx,ny]of nbrs(x,y)){const k=key(nx,ny);if(prev.has(k)||!S.seen[k]||occ(nx,ny))continue;prev.set(k,[x,y]);q.push([nx,ny])}}
+  if(!prev.has(key(gx,gy))){msg("No known path there.");return}
+  const path=[];let c=[gx,gy];while(c&&!(c[0]===S.px&&c[1]===S.py)){path.unshift(c);c=prev.get(key(c[0],c[1]))}
+  S.auto=true;const hp0=S.hp;let i=0;
+  const step=()=>{
+    if(!S.auto||S.over||REC.replaying)return;
+    if(i>=path.length||S.hp<hp0||visE().some(e=>Math.max(Math.abs(e.x-S.px),Math.abs(e.y-S.py))<=4&&i>0)){S.auto=false;render();return}
+    const[x,y]=path[i++];
+    if(!act({k:"m",dx:x-S.px,dy:y-S.py})){S.auto=false;return}
+    setTimeout(step,70)};
+  step()}
+function setTm(kind,i,tiles){
+  if(!tiles.length){msg("No valid target.");return}
+  if(tiles.length===1&&kind!=="i"){act({k:kind,i,x:tiles[0][0],y:tiles[0][1]});return}
+  S.tm={kind,i,tiles:new Set(tiles.map(t=>t[1]*W+t[0]))};msg("Tap a highlighted square (or Cancel).");render()}
+function useSkill(i){
+  if(REC.replaying||S.over||S.cd[i]>0)return;S.auto=false;
+  const c=S.cls,tiles=[];
+  if((c==="k"&&i===0)){for(const e of S.ens)if(e.hp>0&&Math.max(Math.abs(e.x-S.px),Math.abs(e.y-S.py))===1)tiles.push([e.x,e.y]);setTm("s",i,tiles);return}
+  if(c==="r"&&i===1){for(const[dx,dy]of[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]])for(let n=1;n<=3;n++){const x=S.px+dx*n,y=S.py+dy*n;if(wall(x,y)||occ(x,y))break;tiles.push([x,y])}setTm("s",i,tiles);return}
+  if(c==="e"&&i===0){for(const[nx,ny]of nbrs(S.px,S.py))if(!occ(nx,ny))tiles.push([nx,ny]);setTm("s",i,tiles);return}
+  if(!act({k:"s",i}))msg("Cannot use that now.")}
+function useItem(i){
+  if(REC.replaying||S.over)return;S.auto=false;
+  const t=S.inv[i];if(!t)return;
+  if(t==="grenade"){const tiles=[];for(let y=S.py-4;y<=S.py+4;y++)for(let x=S.px-4;x<=S.px+4;x++)if(!wall(x,y)&&S.vis[y*W+x])tiles.push([x,y]);setTm("i",i,tiles);return}
+  if(!act({k:"i",i}))msg("Cannot use that now.")}
+function onTile(gx,gy){
+  if(REC.replaying||S.over)return;
+  S.auto=false;
+  if(S.tm){
+    const tm=S.tm;
+    if(tm.tiles.has(gy*W+gx)){S.tm=null;act({k:tm.kind,i:tm.i,x:gx,y:gy})}else{S.tm=null;msg("Cancelled.");render()}
+    return}
+  const dx=gx-S.px,dy=gy-S.py,c=Math.max(Math.abs(dx),Math.abs(dy));
+  if(!dx&&!dy){S.T[gy*W+gx]===2?act({k:"d"}):act({k:"w"});return}
+  if(c===1){if(!act({k:"m",dx,dy}))msg("You can't go that way.");return}
+  const e=enemyAt(gx,gy);
+  if(e&&S.vis[gy*W+gx]&&CLS[S.cls].r>1&&c<=CLS[S.cls].r&&los(S.px,S.py,gx,gy)){act({k:"f",x:gx,y:gy});return}
+  if(S.seen[gy*W+gx]&&!wall(gx,gy))walkTo(gx,gy)}
+function newRun(){
+  stopReplay(true);
+  const raw=$("seedin").value.trim();
+  const sd=raw===""?Math.floor(Math.random()*1e9):(/^\d+$/.test(raw)?+raw%4294967296:[...raw].reduce((h,ch)=>(h*31+ch.charCodeAt(0))>>>0,7));
+  startRun(sd,$("cls").value,+$("dif").value);recStart();
+  msg(`Seed ${sd}. Good luck.`);render()}
+const gb=$("g"),cells=[];
+for(let i=0;i<VW*VH;i++){const d=document.createElement("div");d.onclick=()=>{const c=cells[i];onTile(+c.dataset.x,+c.dataset.y)};gb.appendChild(d);cells.push(d)}
+function render(){
+  if(!S)return;
+  const ox=Math.max(0,Math.min(W-VW,S.px-(VW>>1))),oy=Math.max(0,Math.min(H-VH,S.py-(VH>>1)));
+  const C=CLS[S.cls],rg=new Set();
+  if(!S.tm&&C.r>1&&!S.over)for(const e of visE()){const c=Math.max(Math.abs(e.x-S.px),Math.abs(e.y-S.py));if(c>=2&&c<=C.r&&los(S.px,S.py,e.x,e.y))rg.add(e.y*W+e.x)}
+  for(let vy=0;vy<VH;vy++)for(let vx=0;vx<VW;vx++){
+    const gx=ox+vx,gy=oy+vy,i=gy*W+gx,d=cells[vy*VW+vx];
+    d.dataset.x=gx;d.dataset.y=gy;
+    const seen=S.seen[i],vis=S.vis[i],t=S.T[i];
+    let k="c";
+    if(!seen)k+=" u";else if(t===0)k+=" w";else if(t===2)k+=" st"+(vis?"":" d");else k+=vis?"":" d";
+    if(S.tm&&S.tm.tiles.has(i))k+=" tg";else if(rg.has(i))k+=" rg";
+    d.className=k;
+    let h="";
+    if(seen&&t!==0){
+      if(t===2)h+="⬇️";
+      const it=S.items.find(q=>q.x===gx&&q.y===gy);if(it)h+=`<span class="i">${IT[it.t][0]}</span>`;
+      if(vis){
+        const e=enemyAt(gx,gy);
+        if(e)h+=`<span class="e">${ET[e.t].e}</span><span class="eb"><i style="width:${Math.max(0,e.hp)*100/e.mhp}%"></i></span>${e.stun>0?'<span class="sn">💫</span>':""}`;
+        const tu=turretAt(gx,gy);if(tu)h+="🔩"}}
+    if(gx===S.px&&gy===S.py)h+=`<div class="pl">${C.e}</div>`;
+    d.innerHTML=h}
+  const hpw=Math.max(0,S.hp)*100/S.mhp,need=8+6*S.lvl;
+  $("hud").innerHTML=`<b>${C.n}</b> · Floor ${S.f}/12${S.boss&&!S.bossDead?" · ⚠️ Boss":""} · Level ${S.lvl} (XP ${S.xp}/${need}) · Turn ${S.turn} · Kills ${S.kills}<div class="bar2"><i style="width:${hpw}%"></i>${S.shield?`<b style="width:${Math.min(100,S.shield*100/S.mhp)}%"></b>`:""}</div>❤️ ${Math.max(0,S.hp)}/${S.mhp}${S.shield?" · 🛡️ "+S.shield+" shield":""} · ⚔️ ATK ${S.atk} · 🛡️ DEF ${S.def} · Seed ${S.seed}`;
+  $("sk").innerHTML="";
+  C.sk.forEach((s,i)=>{const b=document.createElement("button");b.textContent=`${s[0]} ${s[1]}${S.cd[i]>0?" ("+S.cd[i]+")":""}`;b.title=s[3];b.disabled=S.over||S.cd[i]>0||REC.replaying;b.onclick=()=>useSkill(i);$("sk").appendChild(b)});
+  $("inv").innerHTML="";
+  for(let i=0;i<6;i++){const b=document.createElement("button"),t=S.inv[i];b.textContent=t?IT[t][0]+" "+IT[t][1]:"· empty ·";b.disabled=!t||S.over||REC.replaying;b.onclick=()=>useItem(i);$("inv").appendChild(b)}
+  $("wait").disabled=S.over||REC.replaying;$("desc").disabled=S.over||REC.replaying||S.T[S.py*W+S.px]!==2;
+  $("cx").style.display=S.tm?"":"none";
+  $("log").innerHTML=S.log.map(t=>"• "+t).join("<br>")}
+$("wait").onclick=()=>act({k:"w"});
+$("desc").onclick=()=>act({k:"d"});
+$("cx").onclick=()=>{S.tm=null;msg("Cancelled.");render()};
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){$("gd").hidden=true;if(S&&S.tm){S.tm=null;render()}return}
+  if(REC.replaying||!S||S.over||e.target.tagName==="INPUT"||e.target.tagName==="TEXTAREA"||e.ctrlKey||e.metaKey)return;
+  const M={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0],q:[-1,-1],e:[1,-1],z:[-1,1],c:[1,1]},m=M[e.key];
+  if(m){e.preventDefault();S.auto=false;S.tm=null;act({k:"m",dx:m[0],dy:m[1]});return}
+  if(e.key===" "){e.preventDefault();act({k:"w"})}
+  else if(e.key==="Enter"||e.key===">"){e.preventDefault();act({k:"d"})}
+  else if(e.key==="1")useSkill(0);else if(e.key==="2")useSkill(1)});
+/* guide */
+const MECH=[
+"<b>Goal:</b> reach floor 12 and destroy the Core AI. Bosses guard floors 4, 8 and 12; the stairs down only open when the boss is dead.",
+"<b>Turns:</b> every action you take (move, attack, skill, item, wait) is one turn, then every awake enemy acts. Enemies that are far away stay asleep until you come within about 10 steps.",
+"<b>Movement:</b> eight directions, but you cannot squeeze diagonally past a wall corner. Moving into an enemy attacks it. Tap a far square to walk there; the walk stops when an enemy comes within 4 squares or you take damage.",
+"<b>Fog of war:</b> you see 7 squares in line of sight. Squares you have seen stay on the map, dimmed. Enemies are only shown while in view.",
+"<b>Damage:</b> your damage is ATK minus the enemy's armor (minimum 1); enemy damage is their attack minus your DEF (minimum 1). A shield soaks damage before HP.",
+"<b>Leveling:</b> kills give XP. Each level adds max HP and some healing, and every second level adds ATK.",
+"<b>Healing:</b> you regain 1 HP every 10 turns, 6 HP when you take the stairs, and more from medkits. Some enemies drop medkits.",
+"<b>Difficulty (slider 1 to 10):</b> 1 is gentle: weaker enemies and plenty of loot. 4 is a standard run. Higher numbers make enemies tougher and harder-hitting (from 5 up they gain extra attack, up to +2) and loot scarcer; 10 is brutal. Enemies also grow stronger on every floor.",
+"<b>Seeds:</b> every run has a seed. Use the same seed, class and difficulty number to get the same ship and loot. Runs are saved as JSON: your actions plus the seed, so a saved run replays exactly.",
+"<b>Controls:</b> tap or use arrow keys / WASD (Q E Z C for diagonals). Space waits, Enter descends, 1 and 2 use skills."];
+const CT=[["k","Knight","34 HP, ATK 4, DEF 2. Melee. Tough and steady."],["r","Ranger","26 HP, ATK 3, DEF 1. Shoots up to 5 squares away."],["e","Engineer","28 HP, ATK 3, DEF 1. Pistol range 3; turrets and shock pulses."]];
+function buildGuide(){
+  const cls=CT.map(([k,n,d])=>{const c=CLS[k];return`<tr><td>${c.e} <b>${n}</b></td><td>${d}</td><td>${c.sk.map(s=>`${s[0]} <b>${s[1]}</b> (cooldown ${s[2]}): ${s[3]}`).join("<br>")}</td></tr>`}).join("");
+  const en=Object.values(ET).map(b=>`<tr><td>${b.e} <b>${b.n}</b>${b.boss?" (boss)":""}</td><td>${b.hp}</td><td>${b.atk}</td><td>${b.r>1?"ranged "+b.r:"melee"}${b.mv===2?", fast":b.mv===0?", stationary":""}${b.d?", armor "+b.d:""}${b.sp?", summons help every "+b.sp+" turns":""}</td></tr>`).join("");
+  const it=Object.values(IT).map(([e,n],i)=>`<li>${e} <b>${n}</b>: ${["Restores 14 HP.","Resets both skill cooldowns.","6 damage in a 3×3 area within 4 squares (armor applies).","Maps the whole deck and shows items.","DEF +1 (used on pickup).","ATK +1 (used on pickup)."][i]}</li>`).join("");
+  $("gdc").innerHTML=`<h3>Classes</h3><div class="tw2"><table><tr><th>Class</th><th>Stats</th><th>Skills</th></tr>${cls}</table></div><h3>Enemies (base stats on floor 1)</h3><div class="tw2"><table><tr><th>Enemy</th><th>HP</th><th>ATK</th><th>Notes</th></tr>${en}</table></div><h3>Items</h3><ul>${it}</ul><h3>Mechanics</h3><ul>${MECH.map(m=>"<li>"+m+"</li>").join("")}</ul>`}
+buildGuide();
+$("guide").onclick=()=>{$("gd").hidden=false};$("gx").onclick=()=>{$("gd").hidden=true};
+$("gd").onclick=e=>{if(e.target===$("gd"))$("gd").hidden=true};
+$("new").onclick=newRun;
+$("dif").oninput=()=>{$("difv").textContent=$("dif").value};
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+const GAME="hollow-ark",STKEY=GAME+":state";
+const ser=o=>JSON.stringify(o,(k,v)=>{if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const canSave=()=>!REC.replaying&&!!S&&!S.over;
+function stateObj(withRec){return{type:"state",game:GAME,version:1,savedAt:new Date().toISOString(),rng:RNG,status:$("status").textContent,snap:JSON.parse(ser(S)),rec:withRec&&REC.cur&&!REC.cur.result?REC.cur:null}}
+function applyState(d){
+  if(!d||d.type!=="state"||d.game!==GAME||!d.snap||!d.snap.T){rinfo("That is not a saved state for this page.");return false}
+  stopReplay(true);
+  S=deser(JSON.stringify(d.snap));S.auto=false;S.tm=null;RNG=d.rng>>>0;
+  $("cls").value=S.cls;$("dif").value=S.diff;$("difv").textContent=S.diff;
+  if(d.rec&&d.rec.actions){REC.cur=d.rec;const la=d.rec.actions[d.rec.actions.length-1];REC.t0=performance.now()-(la?la.timeMs:0);REC.tl=performance.now()}
+  else REC.cur=null;
+  updBtns();msg(d.status||"State loaded.");render();rinfo("State loaded"+(d.savedAt?" (saved "+new Date(d.savedAt).toLocaleString()+")":"")+". Play on!"+(d.rec?"":" (This run will not be recorded for replay.)"));return true}
+
+async function jsonOut(text,name,title){
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal(title,text,"Close",closeModal,true)}
+async function saveState(){
+  if(!canSave()){rinfo("You can save on your own turn, once nothing is moving.");return}
+  let text=JSON.stringify(stateObj(true));
+  try{localStorage.setItem(STKEY,text);rinfo("State saved in this browser ("+Math.round(text.length/1024)+" KB). Use Load state to resume.");return}catch(e){}
+  text=JSON.stringify(stateObj(false));
+  try{localStorage.setItem(STKEY,text);rinfo("State saved in this browser (replay history left out because it was too large).");return}catch(e){}
+  await jsonOut(text,GAME+"-state-"+new Date().toISOString().replace(/[:.]/g,"-")+".json","Browser storage is unavailable. Your state as JSON (copy it if the download did not start). Load it later with Load game or Paste JSON.")}
+function loadState(){
+  let t=null;try{t=localStorage.getItem(STKEY)}catch(e){}
+  if(t){try{if(applyState(JSON.parse(t)))return}catch(e){rinfo("The saved state could not be read.")}return}
+  rinfo("No saved state in this browser. Paste a state JSON instead.");
+  openModal("Paste a saved state (JSON)","","Load",x=>{try{if(applyState(JSON.parse(x)))closeModal();else $("rmsg").textContent=$("rinfo").textContent}catch(e){$("rmsg").textContent="That is not valid JSON."}},false)}
+$("ssave").onclick=saveState;$("sload").onclick=loadState;
+rinfo("Press Save state any time to keep your progress in this browser. Finish a run to save a replay.");
+newRun();
+</script></body></html>

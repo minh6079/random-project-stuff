@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arcane Duel</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--ok:#2a9d5c;--t1:#eef3f8;--t2:#dde7f0;--p1:#4c6ef5;--p2:#e8590c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--t1:#1b2833;--t2:#22323f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--t1:#1b2833;--t2:#22323f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+#hud{display:flex;gap:8px;margin:10px 0}.pn{flex:1;background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:6px 8px;font-size:.85rem}
+.pn.a1{border-color:var(--p1)}.pn.a2{border-color:var(--p2)}.pn.now{box-shadow:0 0 0 3px var(--acc)}
+.bar2{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:3px 0}.bar2 i{display:block;height:100%;background:#2a9d5c}
+#g{display:grid;grid-template-columns:repeat(7,1fr);max-width:540px;margin:12px auto;border:3px solid var(--bd);border-radius:10px;overflow:hidden;user-select:none}
+.c{aspect-ratio:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(1.1rem,6vw,2rem);background:var(--t1)}
+.c.alt{background:var(--t2)}
+.c.rc{box-shadow:inset 0 0 0 3px rgba(42,157,92,.8);cursor:pointer}
+.c.tg{box-shadow:inset 0 0 0 3px #e5484d;cursor:pointer;background-image:linear-gradient(rgba(229,72,77,.22),rgba(229,72,77,.22))}
+.wl{position:absolute;left:3px;top:0;font-size:.55em;font-style:normal;color:#7c5cff}
+.bn{position:absolute;right:1px;bottom:0;font-size:.55em;font-style:normal}
+.wz{width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #fff;font-size:.8em}
+.wz.w1{background:var(--p1)}.wz.w2{background:var(--p2)}.wz.sh{box-shadow:0 0 0 3px #6fd3ff,0 0 10px #6fd3ff}
+.ws{font-size:.8em;filter:drop-shadow(0 0 4px var(--c))}.ws.o1{--c:var(--p1)}.ws.o2{--c:var(--p2)}
+.sl{position:absolute;left:1px;bottom:0;font-size:.5em}
+#sp{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+#log{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:.85rem;min-height:70px}
+.bk{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
+.wo{font-size:.8em;filter:drop-shadow(0 0 4px var(--c))}.wo.o1{--c:var(--p1)}.wo.o2{--c:var(--p2)}
+.c.ws2{outline:3px solid #ffd166;outline-offset:-3px;cursor:pointer}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}.sw input{position:absolute;opacity:0}.sw .tr{width:58px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .25s}.sw .tr::after{content:"💤";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .25s}.sw input:checked+.tr{background:var(--ok)}.sw input:checked+.tr::after{content:"⚡";transform:translateX(28px)}.sw input:focus-visible+.tr{outline:2px solid var(--acc)}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}.md[hidden]{display:none}
+.mb{background:var(--card);color:var(--tx);border-radius:12px;max-width:760px;width:100%;padding:14px 16px;border:1px solid var(--bd)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:1.1rem;position:sticky;top:0;background:var(--card);padding:4px 0}
+.mb h3{margin:14px 0 6px;font-size:1rem}.mb ul{margin:0;padding-left:20px;font-size:.88rem}.mb li{margin:3px 0}
+.tw2{overflow-x:auto}.mb table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:560px}.mb th,.mb td{border-bottom:1px solid var(--bd);padding:6px;text-align:left;vertical-align:top}.mb th{color:var(--mut);font-weight:600}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Arcane Duel</h1>
+<div class="hint">Two wizards, ten spells with Latin-style incantations (bring 4 to 10), five arenas and a campaign. Out-think your rival.</div>
+<div class="bar">
+ <label>Play against <select id="opp"><option value="r">Robot</option><option value="p">Two players</option><option value="c">Campaign (5 battles)</option></select></label>
+ <label id="lvll">Robot level <select id="lvl"><option value="easy">Easy</option><option value="mid">Medium</option><option value="hard">Hard</option><option value="imp">Impossible</option></select></label>
+ <label id="fl">Goes first <select id="first"><option value="p">You</option><option value="r">Robot</option></select></label>
+ <label>Round limit <select id="rl"><option value="25">25</option><option value="50">50</option><option value="75">75</option><option value="u">Unlimited</option></select></label>
+ <label>Spells in book <select id="nsp"><option>4</option><option selected>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select></label>
+ <label id="arl">Arena <select id="arena"><option value="classic">Classic</option><option value="open">Open field</option><option value="maze">Pillar maze</option><option value="lava">Lava fields</option><option value="garden">Mana gardens</option></select></label>
+ <label class="sw"><input type="checkbox" id="wm"><span class="tr"></span><span>Wild magic</span></label>
+ <button id="new" class="pri">New game</button>
+ <button id="next" style="display:none">Next battle ▶</button>
+ <button id="theme">Theme: Auto</button>
+ <button id="guide">📖 Spell guide</button>
+</div>
+<div id="book"></div>
+<div id="camp" class="hint"></div>
+<div class="bar" id="recbar">
+ <button id="rsave" class="pri" style="display:none">Save game (.json)</button>
+ <button id="rload">Load game (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded game</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div id="hud"></div>
+<div id="g"></div>
+<div id="sp"></div>
+<div class="bar" style="justify-content:center"><button id="end">End turn</button><button id="cx" style="display:none">Cancel spell</button></div>
+<div id="log"></div>
+</main>
+<div id="gd" class="md" hidden><div class="mb"><div class="mh"><b>Spell guide and game mechanics</b><button id="gx">Close</button></div><div id="gdc"></div></div></div>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+<script>
+const $=id=>document.getElementById(id),ri=n=>Math.floor(Math.random()*n);
+const N=7,T=49,DIR8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],DIR4=[[-1,0],[1,0],[0,-1],[0,1]];let WELL=new Set([21,27]);
+const SP={F:["🔥","Incendio",3],C:["❄️","Glacius",2],D:["🩸","Haurio",2],W:["🛡️","Protego",1],B:["🌀","Apparate",2],P:["🧱","Duro",1],S:["✨","Lumos",3],L:["🐺","Patronum",3],T:["⚡","Stupefy",4],M:["🧘","Meditor",0],X:["💥","Bombarda",2]};
+const NM=["","Azure","Ember"];
+let S;
+const msg=t=>$("status").textContent=t;
+const nm2=p=>NM[p]+(S.rob[p]?" (Robot)":S.rob[3-p]?" (You)":"");
+const cheb=(a,b)=>Math.max(Math.abs((a/N|0)-(b/N|0)),Math.abs(a%N-b%N)),md=(a,b)=>Math.abs((a/N|0)-(b/N|0))+Math.abs(a%N-b%N);
+const xy=t=>"ABCDEFG"[t%7]+(7-(t/7|0));
+const cl=st=>({pos:st.pos.slice(),hp:st.hp.slice(),mana:st.mana.slice(),sh:st.sh.slice(),slow:st.slow.slice(),pil:st.pil.slice(),burn:st.burn.slice(),wisps:st.wisps.map(w=>({...w})),wolf:st.wolf.map(w=>w&&{...w}),book:st.book,max:st.max,round:st.round});
+function init(a){
+  const A=ARENAS[a]||ARENAS.classic,pil=new Uint8Array(T),burn=new Int8Array(T);
+  A.p.forEach(c=>pil[c]=1);A.l.forEach(c=>burn[c]=99);WELL=new Set(A.w);
+  if(A.r){
+    const bad=new Set([3,45,2,4,10,38,44,46,21,27,22,20,26,28]);
+    for(let t=0;t<40;t++){const c=ri(T),m=T-1-c;if(c!==m&&!bad.has(c)&&!bad.has(m)&&!pil[c]&&!pil[m]){pil[c]=pil[m]=1;break}}}
+  return{pos:[0,45,3],hp:[0,20,20],max:[0,20,20],mana:[0,4,4],sh:[0,0,0],slow:[0,0,0],pil,burn,wisps:[],wolf:[null,null,null],book:[null,[],[]],round:0}}
+const free=(st,c)=>!st.pil[c]&&st.pos[1]!==c&&st.pos[2]!==c&&!st.wisps.some(w=>w.p===c)&&!(st.wolf[1]&&st.wolf[1].p===c)&&!(st.wolf[2]&&st.wolf[2].p===c);
+function los(st,from,range){
+  const out=[],r0=from/N|0,c0=from%N;
+  for(const[dr,dc]of DIR8){let r=r0+dr,c=c0+dc,k=1;
+    while(k<=range&&r>=0&&r<N&&c>=0&&c<N){const t=r*N+c;out.push(t);if(!free(st,t))break;r+=dr;c+=dc;k++}}
+  return out}
+function reach(st,p){
+  const out=[st.pos[p]],seen=new Set(out);let fr=[st.pos[p]];
+  for(let s=0;s<(st.slow[p]?1:2);s++){const nx=[];
+    for(const c of fr)for(const[dr,dc]of DIR4){const r=(c/N|0)+dr,k=c%N+dc;if(r<0||r>=N||k<0||k>=N)continue;const t=r*N+k;if(seen.has(t)||!free(st,t))continue;seen.add(t);out.push(t);nx.push(t)}
+    fr=nx}
+  return out}
+function tgts(st,p,sp,ai){
+  const o=3-p,me=st.pos[p],ent=t=>t===st.pos[o]||st.wisps.some(w=>w.p===t&&w.o===o)||!!(st.wolf[o]&&st.wolf[o].p===t);
+  if(sp==="F"){const l=los(st,me,5);return ai?l.filter(ent):l}
+  if(sp==="C")return los(st,me,4).filter(ent);
+  if(sp==="D")return los(st,me,3).filter(ent);
+  if(sp==="T"){
+    const r=[];
+    if(cheb(me,st.pos[o])<=4)r.push(st.pos[o]);
+    if(st.wolf[o]&&cheb(me,st.wolf[o].p)<=4)r.push(st.wolf[o].p);
+    for(const w of st.wisps)if(w.o===o&&cheb(me,w.p)<=4)r.push(w.p);
+    return r}
+  if(sp==="X"){const r=[];for(let c=0;c<T;c++)if(st.pil[c]&&cheb(me,c)<=4&&(!ai||cheb(c,st.pos[o])<=1||(st.wolf[o]&&cheb(c,st.wolf[o].p)<=1)))r.push(c);return r}
+  const r=[];
+  if(sp==="B"){for(let c=0;c<T;c++)if(c!==me&&cheb(c,me)<=3&&free(st,c))r.push(c)}
+  else if(sp==="P"){for(let c=0;c<T;c++)if(c!==me&&cheb(c,me)<=4&&free(st,c)&&(!ai||cheb(c,st.pos[o])<=2||cheb(c,me)<=1))r.push(c)}
+  else if(sp==="S"||sp==="L"){for(const[dr,dc]of DIR4){const a=(me/N|0)+dr,b=me%N+dc;if(a>=0&&a<N&&b>=0&&b<N&&free(st,a*N+b))r.push(a*N+b)}}
+  return r}
+function castList(st,p,cb){
+  const l=[{sp:"M"}],m=st.mana[p],bk=st.book[p];
+  if(m>=1&&st.sh[p]<6&&bk.includes("W"))l.push({sp:"W"});
+  for(const sp of"FCDPSBLTX"){if(!bk.includes(sp)||m<SP[sp][2]||(sp==="B"&&!cb)||(sp==="L"&&st.wolf[p]))continue;for(const tg of tgts(st,p,sp,true))l.push({sp,tg})}
+  return l}
+function hurt(st,p,d){const a=Math.min(st.sh[p],d);st.sh[p]-=a;st.hp[p]-=d-a}
+function hitW(st,o,d){st.wolf[o].hp-=d;if(st.wolf[o].hp<=0)st.wolf[o]=null}
+function wolfReach(st,p){
+  const w=st.wolf[p];if(!w)return[];
+  const out=[w.p],seen=new Set(out);let fr=[w.p];
+  for(let s=0;s<3;s++){const nx=[];
+    for(const c of fr)for(const[dr,dc]of DIR4){const r=(c/N|0)+dr,k=c%N+dc;if(r<0||r>=N||k<0||k>=N)continue;const t=r*N+k;if(seen.has(t)||!free(st,t))continue;seen.add(t);out.push(t);nx.push(t)}
+    fr=nx}
+  return out}
+function wolfAct(st,p,dest,lg){
+  const w=st.wolf[p];if(!w)return;
+  const o=3-p,e=st.pos[o];
+  if(dest===null){
+    for(let s=0;s<3&&md(w.p,e)>1;s++){
+      let bt=w.p,bd=md(w.p,e);
+      for(const[dr,dc]of DIR4){const r=(w.p/N|0)+dr,k=w.p%N+dc;if(r<0||r>=N||k<0||k>=N)continue;const t=r*N+k;if(!free(st,t))continue;const d=md(t,e);if(d<bd){bd=d;bt=t}}
+      if(bt===w.p)break;w.p=bt}}
+  else w.p=dest;
+  if(md(w.p,e)===1){hurt(st,o,2);if(lg)lg.push(NM[p]+"'s wolf bites for 2!")}
+  else if(st.wolf[o]&&md(w.p,st.wolf[o].p)===1){hitW(st,o,2);if(lg)lg.push(NM[p]+"'s wolf mauls the enemy wolf!")}
+  else{const wi=st.wisps.findIndex(x=>x.o===o&&md(x.p,w.p)===1);if(wi>=0){st.wisps.splice(wi,1);if(lg)lg.push(NM[p]+"'s wolf snaps up a wisp!")}}}
+function cast(st,p,sp,tg){
+  const o=3-p,n=NM[p],wi=st.wisps.findIndex(w=>w.p===tg&&w.o===o),wf=!!(st.wolf[o]&&st.wolf[o].p===tg);
+  st.mana[p]-=SP[sp][2];
+  if(sp==="F"){
+    let t="the empty air";
+    if(st.pil[tg]){st.pil[tg]=0;t="a pillar, shattering it"}
+    else if(wi>=0){st.wisps.splice(wi,1);t="a wisp, destroying it"}
+    else if(wf){hitW(st,o,5);t="the wolf"}
+    else if(tg===st.pos[o]){hurt(st,o,5);t=NM[o]+" for 5"}
+    if(st.burn[tg]<50)st.burn[tg]=2;return`${n} casts Incendio at ${xy(tg)}, hitting ${t}.`}
+  if(sp==="C"||sp==="D"){
+    const d=sp==="C"?2:3;
+    if(tg===st.pos[o]){hurt(st,o,d);if(sp==="C")st.slow[o]=1;else st.hp[p]=Math.min(st.max[p],st.hp[p]+3);return`${n} casts ${SP[sp][1]} on ${NM[o]} for ${d}${sp==="C"?" and slows them":" and heals 3"}.`}
+    if(wf){hitW(st,o,d);return`${n} casts ${SP[sp][1]} on the wolf for ${d}.`}
+    if(wi>=0)st.wisps.splice(wi,1);return`${n} casts ${SP[sp][1]} and destroys a wisp.`}
+  if(sp==="W"){st.sh[p]=Math.min(6,st.sh[p]+4);return`${n} casts Protego and raises a shield.`}
+  if(sp==="B"){st.pos[p]=tg;return`${n} casts Apparate and appears at ${xy(tg)}.`}
+  if(sp==="P"){st.pil[tg]=1;return`${n} casts Duro: a pillar rises at ${xy(tg)}.`}
+  if(sp==="S"){st.wisps.push({o:p,p:tg,t:4});return`${n} casts Lumos: a wisp appears.`}
+  if(sp==="L"){st.wolf[p]={p:tg,hp:3};return`${n} casts Patronum: a spirit wolf appears.`}
+  if(sp==="T"){
+    if(tg===st.pos[o]){hurt(st,o,3);return`${n} casts Stupefy on ${NM[o]} for 3, ignoring cover.`}
+    if(wf){hitW(st,o,3);return`${n} casts Stupefy on the wolf.`}
+    if(wi>=0)st.wisps.splice(wi,1);return`${n} casts Stupefy on a wisp.`}
+  if(sp==="X"){
+    st.pil[tg]=0;const hit=[];
+    for(const q of[1,2]){
+      if(cheb(tg,st.pos[q])<=1){hurt(st,q,2);hit.push(NM[q])}
+      const w=st.wolf[q];if(w&&cheb(tg,w.p)<=1){w.hp-=2;if(w.hp<=0)st.wolf[q]=null;hit.push("a wolf")}}
+    st.wisps=st.wisps.filter(w=>cheb(tg,w.p)>1);
+    return`${n} casts Bombarda: the pillar at ${xy(tg)} explodes${hit.length?", hurting "+hit.join(" and ")+" for 2":""}!`}
+  st.mana[p]=Math.min(10,st.mana[p]+2);return`${n} casts Meditor and gathers 2 mana.`}
+function begin(st,p,lg,auto){
+  if(p===1){for(let c=0;c<T;c++)if(st.burn[c]>0&&st.burn[c]<50)st.burn[c]--;st.round++}
+  st.mana[p]=Math.min(10,st.mana[p]+2+(WELL.has(st.pos[p])?1:0));
+  if(st.burn[st.pos[p]]>0){hurt(st,p,2);if(lg)lg.push(`${NM[p]} burns for 2!`)}
+  if(auto&&st.wolf[p])wolfAct(st,p,null,lg);
+  const e=st.pos[3-p];
+  for(const w of st.wisps.slice()){
+    if(w.o!==p)continue;
+    if(--w.t<0){st.wisps.splice(st.wisps.indexOf(w),1);continue}
+    for(let s=0;s<2&&md(w.p,e)>1;s++){
+      let bt=w.p,bd=md(w.p,e);
+      for(const[dr,dc]of DIR4){const r=(w.p/N|0)+dr,k=w.p%N+dc;if(r<0||r>=N||k<0||k>=N)continue;const t=r*N+k;if(!free(st,t))continue;const d=md(t,e);if(d<bd){bd=d;bt=t}}
+      if(bt===w.p)break;w.p=bt}
+    if(md(w.p,e)===1){hurt(st,3-p,3);st.wisps.splice(st.wisps.indexOf(w),1);if(lg)lg.push(`${NM[p]}'s wisp strikes for 3!`)}}}
+/* robot */
+function ev(st,p){
+  const o=3-p;
+  if(st.hp[p]<=0)return -1e5;if(st.hp[o]<=0)return 1e5;
+  let s=(st.hp[p]+st.sh[p]*.8-st.hp[o]-st.sh[o]*.8)*10+(st.mana[p]-st.mana[o])*2;
+  for(const w of st.wisps)s+=(w.o===p?1:-1)*(10+w.t-.6*md(w.p,st.pos[3-w.o]));
+  for(let q=1;q<=2;q++){const w=st.wolf[q];if(w)s+=(q===p?1:-1)*(7+w.hp*2-.5*md(w.p,st.pos[3-q]))}
+  if(WELL.has(st.pos[p]))s+=3;if(WELL.has(st.pos[o]))s-=3;
+  if(st.burn[st.pos[p]]>0)s-=7;if(st.burn[st.pos[o]]>0)s+=7;
+  return s+(st.slow[o]?4:0)-(st.slow[p]?4:0)}
+function plans(st,p){
+  const out=[];
+  for(const d of reach(st,p)){const s=cl(st);s.pos[p]=d;for(const c of castList(s,p,d===st.pos[p]))out.push({d,sp:c.sp,tg:c.tg})}
+  return out}
+function sim(st,p,a){
+  const s=cl(st);s.pos[p]=a.d;cast(s,p,a.sp,a.tg);s.slow[p]=0;
+  if(s.hp[p]>0&&s.hp[3-p]>0)begin(s,3-p,null,true);
+  return s}
+let DL=0;
+function mm(st,p,d,bm){
+  const c=plans(st,p).map(a=>{const s=sim(st,p,a);return{a,s,v:ev(s,p)}}).sort((x,y)=>y.v-x.v);
+  if(d<=1||performance.now()>DL)return c[0];
+  let best=null;
+  for(const x of c.slice(0,bm[0])){
+    const v=Math.abs(x.v)>5e4?x.v:-mm(x.s,3-p,d-1,bm.slice(1)).v;
+    if(!best||v>best.v)best={a:x.a,v}}
+  return best}
+function aiPlan(st,p,lvl){
+  const pl=plans(st,p);
+  if(lvl==="easy")return pl[ri(pl.length)];
+  DL=performance.now()+(lvl==="imp"?6000:3000);
+  if(lvl==="mid")return pl.map(a=>({a,v:ev(sim(st,p,a),p)+Math.random()*4})).sort((x,y)=>y.v-x.v)[0].a;
+  return mm(st,p,lvl==="imp"?3:2,lvl==="imp"?[8,6]:[10]).a}
+/* game flow */
+function addLog(t){S.log.push(t);if(S.log.length>6)S.log.shift()}
+const ARENAS={classic:{n:"Classic",p:[24,16,32,18,30],r:1,w:[21,27],l:[]},open:{n:"Open field",p:[],r:0,w:[21,27],l:[]},maze:{n:"Pillar maze",p:[24,10,38,16,32,18,30,9,39,11,37],r:0,w:[21,27],l:[]},lava:{n:"Lava fields",p:[24,16,32],r:0,w:[21,27],l:[8,40,13,35]},garden:{n:"Mana gardens",p:[24],r:0,w:[17,31,19,29,21,27],l:[]}};
+const RNG={F:5,C:4,D:3,B:3,P:4,S:1,L:1,T:4,X:4,W:"self",M:"self"},rg=sp=>typeof RNG[sp]==="number"?"r"+RNG[sp]:"self";
+const DESC={F:"5 damage, range 5 in lines, sets the square ablaze",C:"2 damage and slows, range 4 in lines",D:"3 damage and heals you 3, range 3 in lines",W:"self: +4 shield",B:"teleport, range 3",P:"raise a pillar, range 4",S:"flying spirit on an adjacent square, hits for 3",L:"summon a wolf you control on an adjacent square",T:"3 damage, range 4 in any direction, ignores cover",X:"destroys a pillar within range 4 and blasts everything next to it for 2"};
+const BOSSES=[{n:"Apprentice Pip",lvl:"easy",a:"open",hp:16,m:3,w:false,b:"FCWDS"},{n:"Hedge Witch Mara",lvl:"mid",a:"classic",hp:20,m:4,w:false,b:"FDWSL"},{n:"Pit Fiend Korr",lvl:"mid",a:"lava",hp:24,m:4,w:false,b:"FDLCW"},{n:"Moon Archmage Selene",lvl:"hard",a:"garden",hp:22,m:5,w:true,b:"FDWTL"},{n:"The Void Sovereign",lvl:"imp",a:"maze",hp:26,m:6,w:true,b:"FDWTL"}];
+let RL=25,camp=0,bonus=0,bk1=["F","C","D","W","S"],bk2=["F","C","D","W","S"];
+function renderBook(){
+  const m=$("opp").value,bx=$("book");bx.innerHTML="";
+  const rows=m==="p"?[[bk1,"Azure"],[bk2,"Ember"]]:[[bk1,"Your"]];
+  for(const[bk,who]of rows){
+    const row=document.createElement("div");row.className="bk";
+    const l=document.createElement("span");l.className="hint";l.textContent=who+" spellbook ("+bk.length+"/"+$("nsp").value+"):";row.appendChild(l);
+    for(const sp of"FCDWBPSLTX"){
+      const b=document.createElement("button");b.textContent=SP[sp][0]+" "+SP[sp][1]+" "+SP[sp][2];b.title=DESC[sp];b.className=bk.includes(sp)?"pri":"";
+      b.onclick=()=>{const i=bk.indexOf(sp);if(i>=0)bk.splice(i,1);else if(bk.length<+$("nsp").value)bk.push(sp);renderBook()};row.appendChild(b)}
+    bx.appendChild(row)}}
+function newGame(){
+  const mode=$("opp").value,two=mode==="p",cm=mode==="c",first=$("first").value==="r",B=cm?BOSSES[camp]:null;
+  RL=$("rl").value==="u"?1e9:+$("rl").value;const K=+$("nsp").value;
+  if(bk1.length!==K||(two&&bk2.length!==K)){msg("Pick exactly "+K+" spells for each spellbook first.");return}
+  $("next").style.display="none";
+  const rob=two?[false,false,false]:cm?[false,false,true]:[false,first,!first],lvl=cm?B.lvl:$("lvl").value;
+  const st=init(cm?B.a:$("arena").value);
+  st.book[1]=bk1;st.book[2]=two?bk2:bk1;
+  st.max=[0,20+(cm?bonus:0),cm?B.hp:20];st.hp=st.max.slice();
+  if(cm){st.mana[2]=B.m;if(camp===BOSSES.length-1)st.sh[2]=4}
+  NM[2]=cm?B.n:"Ember";
+  S={st,cur:2,rob,lvl,wild:cm?B.w:$("wm").checked,moved:false,cast:false,arm:null,tg:[],over:false,busy:false,log:[],wolfDone:false,wsel:false,cm,B,bi:camp,bn:bonus};
+  addLog(cm?`Battle ${camp+1}/${BOSSES.length}: ${B.n} in the ${ARENAS[B.a].n}.`:"The duel begins!");endTurn()}
+function wildEv(st,lg){
+  const e=ri(4);
+  if(e===0){for(let k=0;k<3;k++){const c=ri(T);if(!st.pil[c]&&st.burn[c]<50)st.burn[c]=2}lg.push("☄️ Meteors scorch three tiles!")}
+  else if(e===1){st.mana[1]=Math.min(10,st.mana[1]+3);st.mana[2]=Math.min(10,st.mana[2]+3);lg.push("✨ Mana surge: both wizards gain 3 mana.")}
+  else if(e===2){st.hp[1]=Math.min(st.max[1],st.hp[1]+3);st.hp[2]=Math.min(st.max[2],st.hp[2]+3);lg.push("💚 Moonlight heals both wizards by 3.")}
+  else{const a=st.pos[1];st.pos[1]=st.pos[2];st.pos[2]=a;lg.push("🌀 Arcane storm: the wizards swap places!")}}
+function endTurn(){
+  const st=S.st;st.slow[S.cur]=0;S.cur=3-S.cur;
+  const lg=[];begin(st,S.cur,lg,S.rob[S.cur]);
+  if(S.wild&&S.cur===1&&st.round>1&&Math.random()<.35)wildEv(st,lg);
+  lg.forEach(addLog);
+  S.moved=S.cast=false;S.arm=null;S.wolfDone=false;S.wsel=false;
+  if(checkEnd())return;
+  msg(nm2(S.cur)+(S.rob[S.cur]?" is conjuring…":": move and/or cast a spell.")+" (Round "+st.round+")");
+  render();if(S.rob[S.cur])robotTurn()}
+function checkEnd(){
+  const st=S.st;let w=-1;
+  if(st.hp[1]<=0&&st.hp[2]<=0)w=0;else if(st.hp[1]<=0)w=2;else if(st.hp[2]<=0)w=1;
+  else if(st.round>RL){w=st.hp[1]===st.hp[2]?0:st.hp[1]>st.hp[2]?1:2}
+  if(w<0)return false;
+  S.over=true;S.busy=false;S.arm=null;
+  let t=w===0?"Draw: both wizards fall!":`🎉 ${nm2(w)} wins${st.round>RL?" on health at round "+RL:""}!`;
+  if(S.cm){
+    if(w===1){camp++;bonus+=2;if(camp>=BOSSES.length){camp=0;bonus=0;t+=" 🏆 Campaign complete! You have defeated the Void Sovereign."}else{t+=" Next: "+BOSSES[camp].n+" (+2 max HP for you).";$("next").style.display=""}}
+    else t+=" Press New game to retry this battle."}
+  msg(t);render();return true}
+function robotTurn(){
+  const s=S;s.busy=true;render();
+  setTimeout(()=>{
+    if(S!==s||s.over)return;
+    const st=s.st,p=s.cur,a=aiPlan(st,p,s.lvl);
+    if(a.d!==st.pos[p]){st.pos[p]=a.d;addLog(NM[p]+" moves to "+xy(a.d)+".")}
+    addLog(cast(st,p,a.sp,a.tg));s.busy=false;
+    if(checkEnd())return;
+    endTurn()},700)}
+const human=()=>!S.over&&!S.busy&&!S.rob[S.cur];
+function afterAct(){
+  if(checkEnd())return;
+  if(S.moved&&S.cast){endTurn();return}
+  msg(nm2(S.cur)+(S.moved?": cast a spell, or end your turn.":S.cast?": move, or end your turn.":": move and/or cast a spell."));render()}
+function click(c){
+  if(!human())return;
+  const st=S.st,p=S.cur;
+  if(S.wsel){
+    if(wolfReach(st,p).includes(c)){const lg=[];wolfAct(st,p,c,lg);addLog(NM[p]+"'s wolf moves to "+xy(c)+".");lg.forEach(addLog);S.wolfDone=true;S.wsel=false;if(checkEnd())return;msg(nm2(p)+": continue your turn.");render()}
+    else{S.wsel=false;msg("Wolf order cancelled.");render()}
+    return}
+  if(!S.arm&&st.wolf[p]&&st.wolf[p].p===c&&!S.wolfDone){S.wsel=true;msg("Wolf: tap where it runs (up to 3 squares). It bites whatever is next to it.");render();return}
+  if(S.arm){
+    if(S.tg.includes(c)){addLog(cast(st,p,S.arm,c));S.cast=true;S.arm=null;afterAct()}
+    else{S.arm=null;msg("Spell cancelled.");render()}
+    return}
+  if(!S.moved&&c!==st.pos[p]&&reach(st,p).includes(c)){st.pos[p]=c;S.moved=true;addLog(NM[p]+" moves to "+xy(c)+".");afterAct()}}
+function pick(sp){
+  if(!human()||S.cast)return;
+  const st=S.st,p=S.cur;
+  if(S.arm===sp){S.arm=null;msg("Spell cancelled.");render();return}
+  if(st.mana[p]<SP[sp][2])return;
+  if(sp==="W"||sp==="M"){addLog(cast(st,p,sp));S.cast=true;S.arm=null;afterAct();return}
+  const t=tgts(st,p,sp,false);
+  if(!t.length){msg("No valid target for "+SP[sp][1]+".");return}
+  S.arm=sp;S.tg=t;msg(SP[sp][1]+": tap a red-outlined square.");render()}
+$("end").onclick=()=>{if(human()){S.arm=null;endTurn()}};
+$("cx").onclick=()=>{S.arm=null;msg("Spell cancelled.");render()};
+const spb=$("sp");
+for(const sp of"FCDWBPSLTXM"){const b=document.createElement("button");b.dataset.s=sp;b.onclick=()=>pick(sp);spb.appendChild(b)}
+const gb=$("g");
+for(let c=0;c<T;c++){const d=document.createElement("div");d.onclick=()=>click(c);gb.appendChild(d)}
+function render(){
+  const st=S.st,p=S.cur,hu=human(),cells=gb.children;
+  const rc=hu&&S.wsel?wolfReach(st,p):hu&&!S.moved&&!S.arm?reach(st,p):[];
+  for(let c=0;c<T;c++){
+    const d=cells[c];let k="c"+(((c/N|0)+c%N)%2?" alt":"");
+    if(rc.includes(c)&&c!==st.pos[p])k+=" rc";
+    if(hu&&S.arm&&S.tg.includes(c))k+=" tg";
+    if(hu&&st.wolf[p]&&st.wolf[p].p===c&&!S.wolfDone&&!S.arm)k+=" ws2";
+    d.className=k;
+    let h="";
+    if(WELL.has(c))h+='<i class="wl">◈</i>';
+    if(st.burn[c]>0)h+='<i class="bn">🔥</i>';
+    if(st.pil[c])h+="🪨";
+    for(let q=1;q<=2;q++)if(st.pos[q]===c)h+=`<div class="wz w${q}${st.sh[q]?" sh":""}">🧙</div>`+(st.slow[q]?'<i class="sl">❄️</i>':"");
+    for(const w of st.wisps)if(w.p===c)h+=`<span class="ws o${w.o}">✨</span>`;
+    for(let q=1;q<=2;q++){const w=st.wolf[q];if(w&&w.p===c)h+=`<span class="wo o${q}">🐺</span>`}
+    d.innerHTML=h}
+  $("hud").innerHTML=[1,2].map(q=>`<div class="pn a${q}${!S.over&&p===q?" now":""}"><b>${nm2(q)}</b><div class="bar2"><i style="width:${Math.max(0,st.hp[q])*100/st.max[q]}%"></i></div>❤️ ${Math.max(0,st.hp[q])}/${st.max[q]} ${st.sh[q]?"🛡️"+st.sh[q]:""} ${st.slow[q]?"❄️":""} ${st.wolf[q]?"🐺"+st.wolf[q].hp:""}<br>🔷 ${st.mana[q]}/10</div>`).join("");
+  spb.querySelectorAll("button").forEach(b=>{
+    const sp=b.dataset.s;b.textContent=`${SP[sp][0]} ${SP[sp][1]}${SP[sp][2]?" ("+SP[sp][2]+")":" +2"}`;
+    b.style.display=sp==="M"||st.book[p].includes(sp)?"":"none";
+    b.disabled=!hu||S.cast||st.mana[p]<SP[sp][2]||(sp==="W"&&st.sh[p]>=6)||(sp==="L"&&!!st.wolf[p]);
+    b.className=S.arm===sp?"pri":""});
+  $("cx").style.display=S.arm?"":"none";$("end").disabled=!hu;
+  $("log").innerHTML=S.log.map(t=>"• "+t).join("<br>");
+  $("camp").textContent=S.cm?`Campaign: battle ${S.bi+1}/${BOSSES.length} vs ${S.B.n} (${ARENAS[S.B.a].n}). Your blessings: +${S.bn} max HP.`:""}
+function setup(){const m=$("opp").value;$("lvll").style.display=m==="r"?"":"none";$("fl").style.display=m==="r"?"":"none";$("arl").style.display=m==="c"?"none":"";renderBook()}
+$("next").onclick=()=>newGame();
+$("nsp").onchange=()=>{const k=+$("nsp").value;bk1.length=Math.min(bk1.length,k);bk2.length=Math.min(bk2.length,k);renderBook()};
+$("opp").onchange=setup;setup();
+$("new").onclick=newGame;
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+const GUIDE=[
+["F","3","5, straight lines and diagonals (stops at the first obstacle)","5 damage to a wizard or wolf. Sets the target square ablaze for 2 rounds. Destroys a pillar or wisp."],
+["C","2","4, straight lines and diagonals","2 damage. The target wizard can only move 1 square on its next turn. Destroys a wisp; 2 damage to a wolf."],
+["D","2","3, straight lines and diagonals","3 damage and you heal 3 (never above max HP). Destroys a wisp; 3 damage to a wolf."],
+["W","1","self","+4 shield (max 6). Shield absorbs damage before HP."],
+["B","2","3, any free square","Teleport, skipping walls and pillars."],
+["P","1","4, any free square","Raise a pillar. Pillars block movement and straight-line spells until destroyed by Incendio or Bombarda."],
+["S","3","1, an adjacent square","Summon a wisp. At the start of each of your turns it flies up to 2 squares toward the rival; if it reaches them it hits for 3 and vanishes. It fades after 4 turns, and any spell that hits it destroys it."],
+["L","3","1, an adjacent square","Summon a wolf (one at a time) that you control. 3 HP. Once per turn tap it, then tap a square up to 3 steps away; it bites an adjacent rival for 2, or hurts a rival wolf (2) or wisp."],
+["T","4","4, any direction, ignores cover","3 damage to the rival, a rival wolf or a rival wisp."],
+["X","2","4, any pillar","Destroys the pillar and blasts everything touching it: wizards and wolves take 2, wisps are destroyed. You are hurt too if you stand beside it."],
+["M","0","self","Skip casting and gain 2 mana. Always in your spellbook."]];
+const MECH=[
+"<b>Turn:</b> move up to 2 squares (not through pillars, wizards, wolves or wisps; only 1 square if you are slowed) and cast one spell, in either order. The turn ends when you have done both, or press End turn.",
+"<b>Mana:</b> you start with 4, gain 2 at the start of each of your turns (3 on a ◈ mana well), and can hold up to 10.",
+"<b>Winning:</b> wizards have 20 HP. Reduce the rival to 0. If nobody falls, the duel ends at the round limit you pick before New game (25, 50, 75 or Unlimited) and the wizard with more HP wins.",
+"<b>Targets:</b> on your turn, green outlines are squares you can move to; red outlines are valid spell targets. Straight-line spells stop at the first thing in the way and can target that thing.",
+"<b>Fire:</b> a burning square goes out after 2 rounds and hurts a wizard who starts a turn on it for 2. Lava squares never go out.",
+"<b>Shield:</b> Protego shield soaks damage before your HP does (max 6).",
+"<b>Spellbook:</b> before each duel choose 4 to 10 spells (drop-down, then tap to pick). The robot always gets exactly the same spells as you.",
+"<b>Arenas:</b> Classic, Open field, Pillar maze, Lava fields, Mana gardens (six wells).",
+"<b>Wild magic</b> (⚡ switch): each round may bring meteors, a mana surge, healing moonlight, or the wizards swapping places.",
+"<b>Campaign:</b> five battles (Apprentice Pip, Hedge Witch Mara, Pit Fiend Korr, Moon Archmage Selene, the Void Sovereign), each with its own arena, health and robot level. Pick your spellbook before every battle; each win gives +2 max HP. Lose and press New game to retry.",
+"<b>Robot levels:</b> Easy acts at random. Medium picks the best move-and-spell for this turn. Hard also predicts your best reply. Impossible looks three turns ahead for up to 6 seconds. The game is too big to solve exactly, so even Impossible can make mistakes. Robot wolves act automatically."];
+function buildGuide(){
+  $("gdc").innerHTML='<h3>Spells</h3><div class="tw2"><table><tr><th>Spell</th><th>Mana</th><th>Range</th><th>Effect</th></tr>'+GUIDE.map(g=>`<tr><td>${SP[g[0]][0]} <b>${SP[g[0]][1]}</b></td><td>${g[1]}</td><td>${g[2]}</td><td>${g[3]}</td></tr>`).join("")+'</table></div><h3>Game mechanics</h3><ul>'+MECH.map(m=>"<li>"+m+"</li>").join("")+"</ul>"}
+buildGuide();
+$("guide").onclick=()=>{$("gd").hidden=false};
+$("gx").onclick=()=>{$("gd").hidden=true};
+$("gd").onclick=e=>{if(e.target===$("gd"))$("gd").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("gd").hidden=true});
+/* ===== record, save, load and replay ===== */
+(function(){
+const GAME="arcane-duel",SKIP=[];
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const ser=o=>JSON.stringify(o,(k,v)=>{if(SKIP.includes(k))return undefined;if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const exGet=()=>(({WELL:[...WELL],RL,n2:NM[2]}));
+const exSet=e=>{if(!e)return;WELL=new Set(e.WELL);RL=e.RL;NM[2]=e.n2;};
+const post=()=>{};
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0,ls:"",pend:0};
+window.__REC=REC;
+const rinfo=t=>{$("rinfo").textContent=t},stat=()=>$("status").textContent;
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function settings(){const o={};document.querySelectorAll("select,input[type=checkbox]").forEach(el=>{if(el.id&&el.id!=="rspd")o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function recStart(){REC.cur={game:GAME,version:1,startedAt:new Date().toISOString(),settings:settings(),moves:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();REC.ls="";if(REC.pend){clearTimeout(REC.pend);REC.pend=0}updBtns()}
+function recFinish(result){const c=REC.cur;if(!c||c.result)return;c.result=result;c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();rinfo(`Game recorded (${c.moves.length} steps). Save it as JSON or press Instant replay.`)}
+function recTick(){
+  if(REC.replaying||!REC.cur||REC.cur.result||typeof S==="undefined"||!S)return;
+  const ex=exGet(),key=ser(S)+JSON.stringify(ex)+stat();
+  if(key===REC.ls)return;
+  const now=performance.now(),c=REC.cur;
+  if(!S.over&&c.moves.length&&now-REC.tl<300){if(!REC.pend)REC.pend=setTimeout(()=>{REC.pend=0;recTick()},320);return}
+  if(!S.over&&c.moves.length>=1500)return;
+  c.moves.push({n:c.moves.length+1,timeMs:Math.round(now-REC.t0),thinkMs:Math.round(now-REC.tl),status:stat(),ex,snap:JSON.parse(ser(S))});
+  REC.tl=now;REC.ls=key;
+  if(S.over)recFinish({text:stat()})}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`${GAME}-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your game as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(!d||d.game!==GAME||!Array.isArray(d.moves)||!d.moves.length||!d.settings){rinfo(d&&d.game&&d.game!==GAME?`That file is for another game (${d.game}).`:"That file is not a saved game for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.moves.length}-step game${d.result?" ("+d.result.text+")":""}. Press Replay loaded game.`);return true}
+function restore(m){
+  if(m.ex)exSet(m.ex);
+  S=deser(JSON.stringify(m.snap));post();
+  $("status").textContent=m.status||"";render()}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New game to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.moves||!r.moves.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result){REC.cur=null}
+  updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.moves.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();return}
+    const m=r.moves[i],wait=i===0?150:sp===0?150:Math.max(300,Math.min(8000,m.thinkMs||600))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;restore(m);i++;rinfo(`Replay: step ${i} of ${r.moves.length}`);next()},wait))};
+  rinfo(`Replay: ${r.moves.length} steps`);
+  next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved game (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;
+$("rrep").onclick=()=>playRecord(REC.loaded);
+$("rinst").onclick=()=>playRecord(REC.last);
+$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+const _render=render;
+render=function(){_render.apply(this,arguments);recTick()};
+const _ng=newGame;
+newGame=function(){
+  const prev=S,pc=REC.cur;
+  stopReplay(true);recStart();
+  _ng.apply(this,arguments);
+  if(S===prev)REC.cur=pc};
+$("new").onclick=()=>newGame();
+rinfo("Finish a game to save it as JSON, or load a saved game to replay it.");
+})();
+newGame();
+</script></body></html>

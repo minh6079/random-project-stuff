@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foundry Front</title>
+<style>
+:root{--bg:#f2f5f8;--card:#fff;--tx:#14202b;--mut:#5b6b79;--bd:#c3d0db;--acc:#1f6feb;--ok:#2a9d5c;--t1:#eef3f8;--t2:#dde7f0;--p1:#4c6ef5;--p2:#e8590c;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--t1:#1b2833;--t2:#22323f;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d151c;--card:#16212b;--tx:#e6edf3;--mut:#8fa1b0;--bd:#2c3c4a;--t1:#1b2833;--t2:#22323f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{margin:0 0 4px;font-size:1.6rem}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:10px 0}
+button,select{font:inherit;padding:8px 12px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+#status{padding:10px 14px;border-radius:10px;background:var(--card);border:1px solid var(--bd);font-weight:600;min-height:44px}
+.hint{color:var(--mut);font-size:.85rem}
+#hud{display:flex;gap:8px;margin:10px 0}.pn{flex:1;background:var(--card);border:2px solid var(--bd);border-radius:10px;padding:6px 8px;font-size:.85rem}
+.pn.a1{border-color:var(--p1)}.pn.a2{border-color:var(--p2)}.pn.now{box-shadow:0 0 0 3px var(--acc)}
+.bar2{height:10px;background:var(--bd);border-radius:6px;overflow:hidden;margin:3px 0}.bar2 i{display:block;height:100%;background:#2a9d5c}
+#g{display:grid;grid-template-columns:repeat(8,1fr);max-width:560px;margin:12px auto;border:3px solid var(--bd);border-radius:10px;overflow:hidden;user-select:none}
+.c{aspect-ratio:1;position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(1.1rem,6vw,2rem);background:var(--t1)}
+.c.alt{background:var(--t2)}
+.c.o1{box-shadow:inset 0 0 0 3px var(--p1)}.c.o2{box-shadow:inset 0 0 0 3px var(--p2)}
+.c.dim .u{opacity:.45}
+.c.rc,.c.bt{box-shadow:inset 0 0 0 3px rgba(42,157,92,.9);cursor:pointer}
+.c.tg{box-shadow:inset 0 0 0 3px #e5484d;cursor:pointer;background-image:linear-gradient(rgba(229,72,77,.22),rgba(229,72,77,.22))}
+.c.sl{outline:3px solid #ffd166;outline-offset:-3px}
+.c.cl{cursor:pointer}
+.ore{position:absolute;left:3px;top:0;font-size:.5em;font-style:normal;color:#c9a227}
+.hp{position:absolute;right:3px;bottom:1px;font-size:.45em;font-style:normal;font-weight:700;color:var(--tx);background:var(--card);border-radius:4px;padding:0 3px}
+#pal,#pub{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+#log{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:8px 12px;font-size:.85rem;min-height:70px}
+.md{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}.md[hidden]{display:none}
+.mb{background:var(--card);color:var(--tx);border-radius:12px;max-width:760px;width:100%;padding:14px 16px;border:1px solid var(--bd)}
+.mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:1.1rem;position:sticky;top:0;background:var(--card);padding:4px 0}
+.mb h3{margin:14px 0 6px;font-size:1rem}.mb ul{margin:0;padding-left:20px;font-size:.88rem}.mb li{margin:3px 0}
+.tw2{overflow-x:auto}.mb table{border-collapse:collapse;width:100%;font-size:.85rem;min-width:520px}.mb th,.mb td{border-bottom:1px solid var(--bd);padding:6px;text-align:left;vertical-align:top}.mb th{color:var(--mut);font-weight:600}
+.sw{position:relative;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-weight:600}.sw input{position:absolute;opacity:0}.sw .tr{width:58px;height:30px;border-radius:99px;background:var(--bd);position:relative;transition:background .25s}.sw .tr::after{content:"💤";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:50%;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:15px;transition:transform .25s}.sw input:checked+.tr{background:var(--ok)}.sw input:checked+.tr::after{content:"⚡";transform:translateX(28px)}.sw input:focus-visible+.tr{outline:2px solid var(--acc)}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:60;padding:16px}.modal.on{display:flex}
+.box{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;max-width:600px;width:100%}
+.box textarea{width:100%;font:12px/1.3 ui-monospace,Menlo,monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;padding:8px;margin:8px 0}
+</style></head>
+<body><main>
+<h1>Foundry Front</h1>
+<div class="hint">Build an economy, raise an army, and destroy the enemy headquarters.</div>
+<div class="bar">
+ <label>Play against <select id="opp"><option value="r">Robot</option><option value="p">Two players</option></select></label>
+ <label id="lvll">Robot level <select id="lvl"><option value="easy">Easy</option><option value="mid">Medium</option><option value="hard">Hard</option><option value="imp">Impossible</option></select></label>
+ <label id="fl">Goes first <select id="first"><option value="p">You</option><option value="r">Robot</option></select></label>
+ <label>Round limit <select id="rl"><option value="20">20</option><option value="30" selected>30</option><option value="50">50</option><option value="u">Unlimited</option></select></label>
+ <label class="sw"><input type="checkbox" id="pu"><span class="tr"></span><span>Power-ups</span></label>
+ <button id="new" class="pri">New game</button>
+ <button id="theme">Theme: Auto</button>
+ <button id="guide">📖 Guide</button>
+</div>
+<div class="bar" id="recbar">
+ <button id="rsave" class="pri" style="display:none">Save game (.json)</button>
+ <button id="rload">Load game (.json)</button><input type="file" id="rfile" accept=".json,application/json" hidden>
+ <button id="rpaste">Paste JSON</button>
+ <button id="rrep" style="display:none">Replay loaded game</button>
+ <button id="rinst" style="display:none">Instant replay</button>
+ <button id="rstop" style="display:none">Stop replay</button>
+ <label>Replay speed <select id="rspd"><option value="1">1x (real time)</option><option value="2">2x</option><option value="5">5x</option><option value="20">20x</option><option value="0">No delay</option></select></label>
+</div>
+<div id="rinfo" class="hint"></div>
+<div id="status"></div>
+<div id="hud"></div>
+<div id="g"></div>
+<div id="pal"></div>
+<div id="pub" style="display:none"></div>
+<div class="bar" style="justify-content:center"><button id="end">End turn</button><button id="cx">Deselect</button></div>
+<div id="log"></div>
+<div id="gd" class="md" hidden><div class="mb"><div class="mh"><b>Guide: units, buildings and mechanics</b><button id="gx">Close</button></div><div id="gdc"></div></div></div>
+</main>
+<div id="rmodal" class="modal"><div class="box"><b id="rmt"></b><textarea id="rta" rows="12" spellcheck="false"></textarea><div class="bar"><button id="rok" class="pri"></button><button id="rcopy">Copy</button><button id="rclose">Close</button></div><div id="rmsg" class="hint"></div></div></div>
+<script>
+const $=id=>document.getElementById(id),ri=n=>Math.floor(Math.random()*n);
+const N=8,T=64;
+const ST={1:{n:"Headquarters",e:"🏭",hp:12,c:0},2:{n:"Drill",e:"⛏️",hp:3,c:4},3:{n:"Turret",e:"🔫",hp:4,c:5,r:2,a:2},4:{n:"Wall",e:"🧱",hp:6,c:2},5:{n:"Grunt",e:"🪖",hp:3,c:3,mv:2,a:2,r:1},6:{n:"Tank",e:"🚜",hp:8,c:6,mv:1,a:3,r:1},7:{n:"Rocket",e:"🚀",hp:2,c:5,mv:1,a:3,r:3}};
+const ORE=new Set([50,13,18,45,21,42,27,36]),NM=["","Azure","Ember"],HQI=[0,60,3],DIR4=[[-1,0],[1,0],[0,-1],[0,1]];
+const cheb=(a,b)=>Math.max(Math.abs((a>>3)-(b>>3)),Math.abs((a&7)-(b&7)));
+const xy=i=>"ABCDEFGH"[i&7]+(8-(i>>3));
+let S;
+const msg=t=>$("status").textContent=t;
+const nm2=p=>NM[p]+(S.rob[p]?" (Robot)":S.rob[3-p]?" (You)":"");
+const cl=s=>({ty:s.ty.slice(),ow:s.ow.slice(),hp:s.hp.slice(),ac:s.ac.slice(),cr:s.cr.slice(),ap:s.ap,round:s.round,win:s.win});
+function init(){
+  const ty=new Uint8Array(T),ow=new Int8Array(T),hp=new Int8Array(T);
+  ty[60]=1;ow[60]=1;hp[60]=12;ty[3]=1;ow[3]=2;hp[3]=12;
+  return{ty,ow,hp,ac:new Uint8Array(T),cr:[0,6,6],ap:0,round:0,win:0}}
+function hit(st,t,base){
+  let d=base;if(st.ty[t]===6)d=Math.max(1,d-1);
+  st.hp[t]-=d;
+  if(st.hp[t]<=0){if(st.ty[t]===1)st.win=3-st.ow[t];st.ty[t]=0;st.ow[t]=0;st.hp[t]=0;st.ac[t]=0}}
+function drills(st,p){let n=0;for(let i=0;i<T;i++)if(st.ty[i]===2&&st.ow[i]===p)n++;return n}
+function begin(st,p,lg){
+  if(p===1)st.round++;
+  st.cr[p]+=3+2*drills(st,p);st.ap=2;st.ac.fill(0);
+  for(let i=0;i<T;i++){
+    if(st.ty[i]!==3||st.ow[i]!==p)continue;
+    let best=-1,bs=-1e9;
+    for(let j=0;j<T;j++)if(st.ow[j]===3-p&&st.ty[j]&&cheb(i,j)<=2){const sc=(st.ty[j]>=5?100:0)-st.hp[j];if(sc>bs){bs=sc;best=j}}
+    if(best>=0){if(lg)lg.push(`${NM[p]}'s turret at ${xy(i)} fires at ${ST[st.ty[best]].n} (${xy(best)}).`);hit(st,best,2)}}}
+function supply(st,p){
+  const out=[];
+  for(let c=0;c<T;c++){
+    if(st.ty[c])continue;
+    let hot=false;
+    for(let u=0;u<T;u++)if(st.ow[u]===3-p&&st.ty[u]>=5&&cheb(u,c)<=ST[st.ty[u]].r){hot=true;break}
+    if(hot)continue;
+    for(let b=0;b<T;b++)if(st.ow[b]===p&&st.ty[b]>=1&&st.ty[b]<=4&&cheb(b,c)<=2){out.push(c);break}}
+  return out}
+function spawnTiles(st,p){const o=[],h=HQI[p];for(let c=0;c<T;c++)if(!st.ty[c]&&cheb(c,h)===1)o.push(c);return o}
+function reach(st,i,mv){
+  const out=[i],seen=new Set(out);let fr=[i];
+  for(let s=0;s<mv;s++){const nx=[];
+    for(const c of fr)for(const[dr,dc]of DIR4){const r=(c>>3)+dr,k=(c&7)+dc;if(r<0||r>7||k<0||k>7)continue;const t=r*8+k;if(seen.has(t)||st.ty[t])continue;seen.add(t);out.push(t);nx.push(t)}
+    fr=nx}
+  return out}
+function buildTiles(st,p,t){
+  if(t>=5)return spawnTiles(st,p);
+  const s=supply(st,p);return t===2?s.filter(c=>ORE.has(c)):s}
+function doAct(st,p,a,lg){
+  if(a.k==="e"){st.ap=0;return}
+  if(a.k==="b"){
+    const d=ST[a.t];st.cr[p]-=d.c;st.ty[a.at]=a.t;st.ow[a.at]=p;st.hp[a.at]=d.hp;st.ac[a.at]=2;st.ap--;
+    if(lg)lg.push(`${NM[p]} ${a.t>=5?"deploys a":"builds a"} ${d.n} at ${xy(a.at)}.`);return}
+  const t=st.ty[a.f],hp=st.hp[a.f];let at=a.f;
+  if(st.ac[a.f]===0)st.ap--;
+  if(a.t!==a.f){st.ty[a.t]=t;st.ow[a.t]=p;st.hp[a.t]=hp;st.ty[a.f]=0;st.ow[a.f]=0;st.hp[a.f]=0;st.ac[a.f]=0;at=a.t}
+  st.ac[at]=a.a>=0?2:1;
+  if(a.a>=0){
+    const nm=ST[st.ty[a.a]].n,b4=st.hp[a.a];hit(st,a.a,ST[t].a);
+    if(lg)lg.push(`${NM[p]}'s ${ST[t].n} ${at!==a.f?"moves to "+xy(at)+" and ":""}attacks ${nm} at ${xy(a.a)}${st.ty[a.a]?"":", destroying it"}.`)}
+  else if(lg)lg.push(`${NM[p]}'s ${ST[t].n} moves to ${xy(at)}.`)}
+/* robot */
+function ev(st,p){
+  if(st.win)return st.win===p?1e5:-1e5;
+  let s=0;
+  for(let i=0;i<T;i++){
+    const t=st.ty[i];if(!t)continue;
+    const o=st.ow[i],d=ST[t];
+    let v=t===1?9*st.hp[i]:d.c*(.5+.5*st.hp[i]/d.hp)+(t===2?8:0);
+    if(t>=5)v-=.25*cheb(i,HQI[3-o]);
+    s+=o===p?v:-v}
+  return s+(st.cr[p]-st.cr[3-p])*.6}
+function acts(st,p){
+  const out=[{k:"e"}],cr=st.cr[p],eh=HQI[3-p];
+  if(st.ap>0){
+    const sup=supply(st,p);
+    if(cr>=4)for(const c of sup)if(ORE.has(c))out.push({k:"b",t:2,at:c});
+    const near=sup.slice().sort((a,b)=>cheb(a,eh)-cheb(b,eh)).slice(0,5);
+    if(cr>=5)for(const c of near)out.push({k:"b",t:3,at:c});
+    if(cr>=2)for(const c of near.slice(0,3))out.push({k:"b",t:4,at:c});
+    const sp=spawnTiles(st,p).sort((a,b)=>cheb(a,eh)-cheb(b,eh)).slice(0,3);
+    for(const t of[5,6,7])if(cr>=ST[t].c)for(const c of sp)out.push({k:"b",t,at:c})}
+  for(let i=0;i<T;i++){
+    if(st.ow[i]!==p||st.ty[i]<5)continue;
+    const ac=st.ac[i];if(ac===2||(ac===0&&st.ap<=0))continue;
+    const d=ST[st.ty[i]],dests=ac===0?reach(st,i,d.mv):[i];
+    for(const to of dests){
+      for(let j=0;j<T;j++)if(st.ow[j]===3-p&&st.ty[j]&&cheb(to,j)<=d.r)out.push({k:"u",f:i,t:to,a:j});
+      if(to!==i)out.push({k:"u",f:i,t:to,a:-1})}}
+  return out}
+const rank=(st,p)=>acts(st,p).map(a=>{const s=cl(st);doAct(s,p,a);return{a,s,v:ev(s,p)}}).sort((x,y)=>y.v-x.v);
+function oppReply(s0,p){
+  let s=cl(s0);if(s.win)return s;
+  const o=3-p;begin(s,o,null);
+  for(let k=0;k<4&&!s.win;k++){const r=rank(s,o)[0];if(!r||r.a.k==="e")break;s=r.s}
+  return s}
+let DL=0;
+function pick(st,p,lvl){
+  const A=acts(st,p);
+  if(A.length===1)return A[0];
+  if(lvl==="easy"){const b=A.filter(x=>x.k!=="e");return Math.random()<.1?{k:"e"}:b[ri(b.length)]}
+  const R=rank(st,p);
+  if(lvl==="mid")return R[Math.random()<.25&&R.length>1?1:0].a;
+  if(performance.now()>DL)return R[0].a;
+  let best=null,bv=-1e9;
+  for(const x of R.slice(0,lvl==="imp"?8:6)){
+    let v;
+    if(lvl==="hard"){v=x.s.win?x.v:(x.s.ap>0||acts(x.s,p).length>1)?rank(x.s,p)[0].v:x.v}
+    else{
+      v=ev(oppReply(x.s,p),p);
+      if(!x.s.win&&(x.s.ap>0||acts(x.s,p).length>1))for(const y of rank(x.s,p).slice(0,5)){const w=ev(oppReply(y.s,p),p);if(w>v)v=w}}
+    if(v>bv){bv=v;best=x.a}}
+  return best}
+function aiPlan(st0,p,lvl){
+  const st=cl(st0),plan=[];
+  DL=performance.now()+(lvl==="imp"?5000:2500);
+  for(let g=0;g<7&&!st.win;g++){
+    const a=pick(st,p,lvl);
+    if(!a||a.k==="e"){plan.push({k:"e"});break}
+    plan.push(a);doAct(st,p,a)}
+  return plan}
+/* game */
+function addLog(t){S.log.push(t);if(S.log.length>7)S.log.shift()}
+function newGame(){
+  const two=$("opp").value==="p",first=$("first").value==="r";
+  S={st:init(),cur:2,rob:two?[false,false,false]:[false,first,!first],lvl:$("lvl").value,on:$("pu").checked,
+    RL:$("rl").value==="u"?1e9:+$("rl").value,pu:{1:{A:1,R:1,O:1},2:{A:1,R:1,O:1}},sel:-1,build:0,arm:null,over:false,busy:false,log:["The front is open."]};
+  endTurn()}
+function endTurn(){
+  const st=S.st;S.sel=-1;S.build=0;S.arm=null;
+  S.cur=3-S.cur;const lg=[];begin(st,S.cur,lg);lg.forEach(addLog);
+  if(checkEnd())return;
+  msg(nm2(S.cur)+(S.rob[S.cur]?" is planning…":": your move.")+" (Round "+st.round+")");
+  render();if(S.rob[S.cur])robotTurn()}
+function checkEnd(){
+  const st=S.st;let w=-1;
+  if(st.win)w=st.win;
+  else if(st.round>S.RL){const a=st.hp[60],b=st.hp[3];w=a===b?0:a>b?1:2}
+  if(w<0)return false;
+  S.over=true;S.busy=false;S.sel=-1;S.build=0;S.arm=null;
+  msg(w===0?"Draw: equal headquarters at the round limit.":`🎉 ${nm2(w)} wins${st.win?"! Enemy headquarters destroyed":" on headquarters health at the round limit"}.`);
+  render();return true}
+function robotTurn(){
+  const s=S;s.busy=true;render();
+  setTimeout(()=>{
+    if(S!==s||s.over)return;
+    const plan=aiPlan(s.st,s.cur,s.lvl);let k=0;
+    const step=()=>{
+      if(S!==s||s.over)return;
+      if(k>=plan.length||plan[k].k==="e"){s.busy=false;endTurn();return}
+      const lg=[];doAct(s.st,s.cur,plan[k++],lg);lg.forEach(addLog);render();
+      if(checkEnd())return;
+      setTimeout(step,700)};
+    step()},500)}
+const human=()=>!S.over&&!S.busy&&!S.rob[S.cur];
+function pending(st,p){
+  for(let i=0;i<T;i++)if(st.ow[i]===p&&st.ty[i]>=5&&st.ac[i]===1){for(let j=0;j<T;j++)if(st.ow[j]===3-p&&st.ty[j]&&cheb(i,j)<=ST[st.ty[i]].r)return true}
+  return false}
+function after(lg){
+  lg.forEach(addLog);
+  if(checkEnd())return;
+  if(S.st.ap<=0&&!pending(S.st,S.cur)){endTurn();return}
+  msg(nm2(S.cur)+": "+S.st.ap+" action"+(S.st.ap===1?"":"s")+" left.");render()}
+function click(c){
+  if(!human())return;
+  const st=S.st,p=S.cur,lg=[];
+  if(S.arm==="A"){
+    if(st.ow[c]===3-p&&st.ty[c]){const nm=ST[st.ty[c]].n;hit(st,c,4);S.pu[p].A=0;S.arm=null;lg.push(`${NM[p]} calls an airstrike on ${nm} at ${xy(c)} for 4.`);after(lg)}
+    else msg("Airstrike: tap an enemy building or unit.");
+    return}
+  if(S.arm==="R"){
+    if(st.ow[c]===p&&st.ty[c]&&st.hp[c]<ST[st.ty[c]].hp){st.hp[c]=Math.min(ST[st.ty[c]].hp,st.hp[c]+4);S.pu[p].R=0;S.arm=null;lg.push(`${NM[p]} repairs ${ST[st.ty[c]].n} at ${xy(c)}.`);after(lg)}
+    else msg("Repair: tap one of your damaged buildings or units.");
+    return}
+  if(S.build){
+    if(buildTiles(st,p,S.build).includes(c)){doAct(st,p,{k:"b",t:S.build,at:c},lg);S.build=0;after(lg)}
+    else{S.build=0;msg("Build cancelled.");render()}
+    return}
+  if(S.sel>=0){
+    const i=S.sel,d=ST[st.ty[i]],ac=st.ac[i],rc=ac===0&&st.ap>0?reach(st,i,d.mv):[i];
+    if(c!==i&&rc.includes(c)){doAct(st,p,{k:"u",f:i,t:c,a:-1},lg);S.sel=c;after(lg);return}
+    if(st.ow[c]===3-p&&st.ty[c]&&cheb(i,c)<=d.r&&(ac===1||(ac===0&&st.ap>0))){doAct(st,p,{k:"u",f:i,t:i,a:c},lg);S.sel=-1;after(lg);return}}
+  if(st.ow[c]===p&&st.ty[c]>=5&&st.ac[c]<2&&(st.ac[c]===1||st.ap>0)){S.sel=c;render();return}
+  S.sel=-1;render()}
+$("end").onclick=()=>{if(human())endTurn()};
+$("cx").onclick=()=>{S.sel=-1;S.build=0;S.arm=null;msg(nm2(S.cur)+": your move.");render()};
+const PAL=[2,3,4,5,6,7];
+for(const t of PAL){const b=document.createElement("button");b.dataset.t=t;b.onclick=()=>{
+  if(!human())return;const st=S.st,p=S.cur;
+  if(st.ap<=0||st.cr[p]<ST[t].c)return;
+  S.build=S.build===t?0:t;S.sel=-1;S.arm=null;
+  msg(S.build?`${ST[t].n}: tap a green square.`:nm2(p)+": your move.");render()};$("pal").appendChild(b)}
+const PUS={A:"📡 Airstrike",R:"🔧 Repair",O:"⚡ Overclock"};
+for(const k of"ARO"){const b=document.createElement("button");b.dataset.k=k;b.onclick=()=>{
+  if(!human()||!S.on||!S.pu[S.cur][k])return;
+  if(k==="O"){S.st.ap+=2;S.pu[S.cur].O=0;addLog(NM[S.cur]+" overclocks: +2 actions this turn.");msg(nm2(S.cur)+": "+S.st.ap+" actions left.");render();return}
+  S.arm=S.arm===k?null:k;S.sel=-1;S.build=0;msg(S.arm?(k==="A"?"Airstrike: tap an enemy.":"Repair: tap a damaged friendly."):nm2(S.cur)+": your move.");render()};$("pub").appendChild(b)}
+const gb=$("g");
+for(let c=0;c<T;c++){const d=document.createElement("div");d.onclick=()=>click(c);gb.appendChild(d)}
+function render(){
+  const st=S.st,p=S.cur,hu=human(),cells=gb.children;
+  let rc=[],tg=[],bt=[];
+  if(hu&&S.sel>=0&&st.ow[S.sel]===p){
+    const i=S.sel,d=ST[st.ty[i]],ac=st.ac[i];
+    if(ac===0&&st.ap>0)rc=reach(st,i,d.mv).filter(c=>c!==i);
+    if(ac===1||(ac===0&&st.ap>0))for(let j=0;j<T;j++)if(st.ow[j]===3-p&&st.ty[j]&&cheb(i,j)<=d.r)tg.push(j)}
+  if(hu&&S.build)bt=buildTiles(st,p,S.build);
+  if(hu&&S.arm==="A")for(let j=0;j<T;j++)if(st.ow[j]===3-p&&st.ty[j])tg.push(j);
+  if(hu&&S.arm==="R")for(let j=0;j<T;j++)if(st.ow[j]===p&&st.ty[j]&&st.hp[j]<ST[st.ty[j]].hp)rc.push(j);
+  for(let c=0;c<T;c++){
+    const d=cells[c],t=st.ty[c];
+    let k="c"+(((c>>3)+(c&7))%2?" alt":"");
+    if(t&&st.ow[c])k+=" o"+st.ow[c];
+    if(rc.includes(c))k+=" rc";if(tg.includes(c))k+=" tg";if(bt.includes(c))k+=" bt";
+    if(c===S.sel)k+=" sl";
+    if(hu&&t>=5&&st.ow[c]===p&&(st.ac[c]===1||(st.ac[c]===0&&st.ap>0)))k+=" cl";
+    if(t>=5&&st.ow[c]===p&&st.ac[c]===2)k+=" dim";
+    d.className=k;
+    d.innerHTML=(ORE.has(c)?'<i class="ore">◆</i>':"")+(t?`<span class="u">${ST[t].e}</span><i class="hp">${st.hp[c]}</i>`:"")}
+  $("hud").innerHTML=[1,2].map(q=>`<div class="pn a${q}${!S.over&&p===q?" now":""}"><b>${nm2(q)}</b><div class="bar2"><i style="width:${Math.max(0,st.hp[HQI[q]])*100/12}%"></i></div>🏭 ${Math.max(0,st.hp[HQI[q]])}/12 · 💰 ${st.cr[q]} (+${3+2*drills(st,q)}/turn)${!S.over&&p===q?" · ⏱️ "+st.ap+" actions":""}</div>`).join("");
+  $("pal").querySelectorAll("button").forEach(b=>{
+    const t=+b.dataset.t;b.textContent=`${ST[t].e} ${ST[t].n} ${ST[t].c}`;
+    b.disabled=!hu||st.ap<=0||st.cr[p]<ST[t].c;b.className=S.build===t?"pri":""});
+  $("pub").style.display=S.on&&!S.over?"flex":"none";
+  $("pub").querySelectorAll("button").forEach(b=>{
+    const k=b.dataset.k,have=S.pu[p][k];b.textContent=PUS[k]+(have?"":" (used)");b.disabled=!hu||!have;b.className=S.arm===k?"pri":""});
+  $("end").disabled=!hu;$("end").className=hu&&st.ap<=0?"pri":"";
+  $("log").innerHTML=S.log.map(t=>"• "+t).join("<br>")}
+/* guide */
+const GUIDE=[
+[2,"Drill","On an ore tile ◆ only. Gives +2 credits every turn."],
+[3,"Turret","Fires automatically at the start of your turn: 2 damage to the weakest enemy within 2 squares (units first)."],
+[4,"Wall","Cheap blocker. Nothing can move through it."],
+[5,"Grunt","Cheap infantry. Moves 2, attacks adjacent for 2."],
+[6,"Tank","Armored: all damage against it is reduced by 1. Moves 1, attacks adjacent for 3."],
+[7,"Rocket","Fragile artillery. Moves 1, attacks up to 3 squares away for 3."]];
+const MECH=[
+"<b>Goal:</b> destroy the enemy headquarters 🏭 (12 HP). If nobody does, the game ends at the round limit and the headquarters with more HP wins.",
+"<b>Income:</b> you start with 6 credits and gain 3 at the start of each of your turns, plus 2 per drill.",
+"<b>Actions:</b> you get 2 actions per turn. An action is building something, deploying a unit, or activating a unit. An activated unit may move and then attack (attacking after moving costs nothing extra), or just attack. Each unit can be activated once per turn.",
+"<b>Building:</b> buildings go on free squares within 2 squares of any of your buildings or headquarters, but never on a square within attack range of an enemy unit (Grunts and Tanks cover the squares touching them, Rockets cover 3 squares). Units can therefore contest ore and block enemy construction, and nobody can claim every mine. Units appear on a free square next to your headquarters and cannot act on the turn they are deployed.",
+"<b>Moving:</b> units move up and down and sideways, not diagonally, and cannot pass through anything. Attack range counts diagonals.",
+"<b>Controls:</b> tap a build button, then a green square. Tap one of your units, then a green square to move or a red square to attack. Press End turn when you are done (it ends by itself when you run out of actions).",
+"<b>Power-ups</b> (⚡ switch before New game, one of each per player, none uses an action; the robot gets none): 📡 Airstrike deals 4 damage to any enemy. 🔧 Repair restores 4 HP to one of your buildings or units. ⚡ Overclock gives you 2 extra actions this turn.",
+"<b>Robot levels:</b> Easy acts at random. Medium picks the best action each step. Hard looks one action further ahead. Impossible plans whole turns and predicts your reply for up to 5 seconds. The game is too large to solve exactly, so even Impossible can make mistakes."];
+function buildGuide(){
+  $("gdc").innerHTML='<h3>Buildings and units</h3><div class="tw2"><table><tr><th>Name</th><th>Cost</th><th>HP</th><th>Notes</th></tr>'+GUIDE.map(g=>`<tr><td>${ST[g[0]].e} <b>${g[1]}</b></td><td>${ST[g[0]].c}</td><td>${ST[g[0]].hp}</td><td>${g[2]}</td></tr>`).join("")+'</table></div><h3>Game mechanics</h3><ul>'+MECH.map(m=>"<li>"+m+"</li>").join("")+"</ul>"}
+buildGuide();
+$("guide").onclick=()=>{$("gd").hidden=false};
+$("gx").onclick=()=>{$("gd").hidden=true};
+$("gd").onclick=e=>{if(e.target===$("gd"))$("gd").hidden=true};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("gd").hidden=true});
+function setup(){const two=$("opp").value==="p";$("lvll").style.display=two?"none":"";$("fl").style.display=two?"none":""}
+$("opp").onchange=setup;setup();
+$("new").onclick=newGame;
+const tb=$("theme"),modes=["auto","light","dark"];let mi=0;
+tb.onclick=()=>{mi=(mi+1)%3;const m=modes[mi];if(m==="auto")document.documentElement.removeAttribute("data-theme");else document.documentElement.setAttribute("data-theme",m);tb.textContent="Theme: "+m[0].toUpperCase()+m.slice(1)};
+/* ===== record, save, load and replay ===== */
+(function(){
+const GAME="foundry-front",SKIP=[];
+const TA={Uint8Array,Int8Array,Int16Array,Int32Array,Uint16Array,Float64Array};
+const ser=o=>JSON.stringify(o,(k,v)=>{if(SKIP.includes(k))return undefined;if(ArrayBuffer.isView(v))return{__t:v.constructor.name,d:Array.from(v)};if(v instanceof Set)return{__s:Array.from(v)};return v});
+const deser=t=>JSON.parse(t,(k,v)=>v&&v.__t?new TA[v.__t](v.d):v&&v.__s?new Set(v.__s):v);
+const exGet=()=>(null);
+const exSet=e=>{if(!e)return;};
+const post=()=>{};
+const REC={cur:null,last:null,loaded:null,replaying:false,tok:0,timers:[],t0:0,tl:0,ls:"",pend:0};
+window.__REC=REC;
+const rinfo=t=>{$("rinfo").textContent=t},stat=()=>$("status").textContent;
+function updBtns(){
+  const rp=REC.replaying;
+  $("rsave").style.display=REC.cur&&REC.cur.result&&!rp?"":"none";
+  $("rrep").style.display=REC.loaded&&!rp?"":"none";
+  $("rinst").style.display=REC.last&&!rp?"":"none";
+  $("rstop").style.display=rp?"":"none"}
+function settings(){const o={};document.querySelectorAll("select,input[type=checkbox]").forEach(el=>{if(el.id&&el.id!=="rspd")o[el.id]=el.type==="checkbox"?el.checked:el.value});return o}
+function recStart(){REC.cur={game:GAME,version:1,startedAt:new Date().toISOString(),settings:settings(),moves:[],result:null,totalMs:0};REC.t0=REC.tl=performance.now();REC.ls="";if(REC.pend){clearTimeout(REC.pend);REC.pend=0}updBtns()}
+function recFinish(result){const c=REC.cur;if(!c||c.result)return;c.result=result;c.totalMs=Math.round(performance.now()-REC.t0);REC.last=JSON.parse(JSON.stringify(c));updBtns();rinfo(`Game recorded (${c.moves.length} steps). Save it as JSON or press Instant replay.`)}
+function recTick(){
+  if(REC.replaying||!REC.cur||REC.cur.result||typeof S==="undefined"||!S)return;
+  const ex=exGet(),key=ser(S)+JSON.stringify(ex)+stat();
+  if(key===REC.ls)return;
+  const now=performance.now(),c=REC.cur;
+  if(!S.over&&c.moves.length&&now-REC.tl<300){if(!REC.pend)REC.pend=setTimeout(()=>{REC.pend=0;recTick()},320);return}
+  if(!S.over&&c.moves.length>=1500)return;
+  c.moves.push({n:c.moves.length+1,timeMs:Math.round(now-REC.t0),thinkMs:Math.round(now-REC.tl),status:stat(),ex,snap:JSON.parse(ser(S))});
+  REC.tl=now;REC.ls=key;
+  if(S.over)recFinish({text:stat()})}
+function openModal(title,text,okLabel,onOk,readonly){$("rmt").textContent=title;const ta=$("rta");ta.value=text;ta.readOnly=!!readonly;$("rok").textContent=okLabel;$("rok").onclick=()=>onOk(ta.value);$("rmsg").textContent="";$("rmodal").classList.add("on")}
+const closeModal=()=>$("rmodal").classList.remove("on");
+async function saveRec(){
+  const c=REC.cur;if(!c||!c.result)return;
+  const text=JSON.stringify(c),name=`${GAME}-${c.startedAt.replace(/[:.]/g,"-")}.json`;
+  let d=null;try{if(window.claude&&claude.use)d=await claude.use("downloads")}catch(e){}
+  if(d){try{await d.save({filename:name,data:text});rinfo("Saved "+name+".");return}catch(e){if(e&&e.code==="declined"){rinfo("Save cancelled.");return}}}
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type:"application/json"}));a.download=name;document.body.appendChild(a);a.click();a.remove()}catch(e){}
+  openModal("Your game as JSON (copy it if the download did not start)",text,"Close",closeModal,true)}
+function loadText(text){
+  let d;try{d=JSON.parse(text)}catch(e){rinfo("That is not valid JSON.");return false}
+  if(!d||d.game!==GAME||!Array.isArray(d.moves)||!d.moves.length||!d.settings){rinfo(d&&d.game&&d.game!==GAME?`That file is for another game (${d.game}).`:"That file is not a saved game for this page.");return false}
+  REC.loaded=d;updBtns();rinfo(`Loaded a ${d.moves.length}-step game${d.result?" ("+d.result.text+")":""}. Press Replay loaded game.`);return true}
+function restore(m){
+  if(m.ex)exSet(m.ex);
+  S=deser(JSON.stringify(m.snap));post();
+  $("status").textContent=m.status||"";render()}
+function stopReplay(silent){
+  REC.tok++;REC.timers.forEach(clearTimeout);REC.timers=[];
+  const was=REC.replaying;REC.replaying=false;
+  if(was&&!silent)rinfo("Replay stopped. Press New game to play.");
+  updBtns()}
+function playRecord(r){
+  if(!r||!r.moves||!r.moves.length)return;
+  stopReplay(true);REC.replaying=true;const tok=REC.tok;
+  if(REC.cur&&!REC.cur.result){REC.cur=null}
+  updBtns();
+  const sp=+$("rspd").value;let i=0;
+  const next=()=>{
+    if(tok!==REC.tok)return;
+    if(i>=r.moves.length){REC.replaying=false;rinfo("Replay finished"+(r.result?": "+r.result.text:"."));updBtns();return}
+    const m=r.moves[i],wait=i===0?150:sp===0?150:Math.max(300,Math.min(8000,m.thinkMs||600))/sp;
+    REC.timers.push(setTimeout(()=>{if(tok!==REC.tok)return;restore(m);i++;rinfo(`Replay: step ${i} of ${r.moves.length}`);next()},wait))};
+  rinfo(`Replay: ${r.moves.length} steps`);
+  next()}
+$("rload").onclick=()=>$("rfile").click();
+$("rfile").onchange=e=>{const f=e.target.files[0];if(!f)return;const fr=new FileReader();fr.onload=()=>loadText(String(fr.result));fr.onerror=()=>rinfo("Could not read that file. Try Paste JSON instead.");fr.readAsText(f);e.target.value=""};
+$("rpaste").onclick=()=>openModal("Paste a saved game (JSON)","","Load",t=>{if(loadText(t))closeModal();else $("rmsg").textContent=$("rinfo").textContent},false);
+$("rclose").onclick=closeModal;
+$("rcopy").onclick=()=>{const ta=$("rta");ta.select();try{document.execCommand("copy");$("rmsg").textContent="Copied."}catch(e){$("rmsg").textContent="Select the text and copy it."}};
+$("rsave").onclick=saveRec;
+$("rrep").onclick=()=>playRecord(REC.loaded);
+$("rinst").onclick=()=>playRecord(REC.last);
+$("rstop").onclick=()=>stopReplay(false);
+document.addEventListener("click",e=>{
+  if(!REC.replaying)return;
+  if(e.target.closest("#recbar,#rmodal,#new,#theme,#guide,#gd,#gx"))return;
+  e.stopPropagation();e.preventDefault()},true);
+const _render=render;
+render=function(){_render.apply(this,arguments);recTick()};
+const _ng=newGame;
+newGame=function(){
+  const prev=S,pc=REC.cur;
+  stopReplay(true);recStart();
+  _ng.apply(this,arguments);
+  if(S===prev)REC.cur=pc};
+$("new").onclick=()=>newGame();
+rinfo("Finish a game to save it as JSON, or load a saved game to replay it.");
+})();
+newGame();
+</script></body></html>
